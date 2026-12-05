@@ -5,15 +5,17 @@ from pathlib import Path
 import re
 import subprocess
 from types import SimpleNamespace
+import shutil
 import tempfile
 import json
 import unittest
 
-from tooling.adapters import (catalog_defaults, catalog_entry, control_cycles, default_preset, generate_display,
+from tooling.adapters import (toggle_slots, catalog_defaults, catalog_entry, control_cycles, default_preset, generate_display,
                                generate_screen, generate_synth_controls, preset_files, preset_path, screen_bytes)
-from tooling.definitions import ROOT, control_positions, paged, validate_definition
+from tooling.definitions import ROOT, control_positions, paged, validate_definition, control_label, validate_envelope_display
 from machine_fixtures import FOLDER, fixture
-from tooling.native import display_ids
+from tooling.machines import machine_at
+from tooling.native import display_ids, object_services, plan, service_users
 
 
 def layout_compiler():
@@ -161,6 +163,152 @@ class Definitions(unittest.TestCase):
         changed['resources']['display']['points'] = 2
         with self.assertRaisesRegex(ValueError, '0 points'):
             validate_definition(changed, 'synth')
+
+    def test_press_toggles_are_declared_exactly(self):
+        toggle = dict(id='mode', label='mode', default=0, control=1, toggle=True, display='enum',
+                      mapping=dict(kind='enum', labels=['off', 'on']))
+        changed = copy.deepcopy(self.engine)
+        changed['parameters'] = changed['parameters'][:4] + [toggle]
+        for preset in changed['presets'].values():
+            preset['mode'] = 0
+        validate_definition(changed, 'synth')
+        self.assertEqual(toggle_slots(changed), [4])
+        bad = [dict(toggle, toggle=False), dict(toggle, default=0.5), dict(toggle, display='percent'),
+               dict(toggle, mapping=dict(kind='enum', labels=['a', 'b', 'c'])),
+               dict(toggle, mapping=dict(kind='linear', minimum=0, maximum=1), display='percent')]
+        for value in bad:
+            attempt = copy.deepcopy(changed)
+            attempt['parameters'] = attempt['parameters'][:4] + [value]
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_definition(attempt, 'synth')
+        # Last, so no LFO destination reaches it.
+        other = dict(id='other', label='other', default=0, control=2, display='percent',
+                     mapping=dict(kind='linear', minimum=0, maximum=1))
+        attempt = copy.deepcopy(changed)
+        attempt['parameters'] = attempt['parameters'][:4] + [toggle, other]
+        for preset in attempt['presets'].values():
+            preset['other'] = 0
+        with self.assertRaises(ValueError):
+            validate_definition(attempt, 'synth')
+
+    def test_press_steps_are_declared_exactly(self):
+        stepped = dict(id='model', label='model', default=0, display='enum', pressStep=2,
+                       mapping=dict(kind='enum', labels=['a1', 'a2', 'b1', 'b2', 'c1', 'c2']))
+        changed = copy.deepcopy(self.engine)
+        changed['parameters'] = [stepped] + changed['parameters'][1:4]
+        for preset in changed['presets'].values():
+            preset['model'] = 0
+            preset.pop(self.engine['parameters'][0]['id'], None)
+        validate_definition(changed, 'synth')
+        bad = [dict(stepped, pressStep=0), dict(stepped, pressStep=6), dict(stepped, pressStep=1.5),
+               dict(stepped, display='percent', mapping=dict(kind='linear', minimum=0, maximum=1))]
+        for value in bad:
+            attempt = copy.deepcopy(changed)
+            attempt['parameters'][0] = value
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_definition(attempt, 'synth')
+        # Its position takes no alternate, whose press would cycle it instead.
+        other = dict(id='other', label='other', default=0, control=0, display='percent',
+                     mapping=dict(kind='linear', minimum=0, maximum=1))
+        attempt = copy.deepcopy(changed)
+        attempt['parameters'] = attempt['parameters'] + [other]
+        for preset in attempt['presets'].values():
+            preset['other'] = 0
+        with self.assertRaisesRegex(ValueError, 'press step'):
+            validate_definition(attempt, 'synth')
+
+    def test_borrow_origins_are_declared_exactly(self):
+        display = dict(stateBytes=4, stateAlignment=4, paths=0, points=0, nodes=2, texts=0, palette=1,
+                       borrow=[dict(node=0, **{'from': 'dbox'}, id='pm/5/1', origin=[64, 0]),
+                               dict(node=1, **{'from': 'dbox'}, id='pm/0/0')])
+        validate_envelope_display(display)
+        for origin in ([64], [64, 0, 0], ['64', 0], [True, 0], [481, 0], None):
+            attempt = copy.deepcopy(display)
+            attempt['borrow'][0]['origin'] = origin
+            with self.subTest(origin=origin), self.assertRaises(ValueError):
+                validate_envelope_display(attempt)
+
+    def test_control_labels(self):
+        for label in ('cutoff', 'rnd+ptch', 'a b'):
+            control_label(label)
+        for label in ('+rnd', 'rnd-ptch', 'ninechars', ''):
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                control_label(label)
+
+    def test_stock_voices_and_stock_artwork_are_declared_exactly(self):
+        """SDK 1.10: a synth names the stock engine whose voices it runs and the stock
+        asset its screen binds by that asset's own IDs; each is linked or bound only then."""
+        ids = ['model_a', 'model_b', 'overlay', 'bg']
+        stocked = copy.deepcopy(self.engine)
+        stocked['resources']['stockVoice'] = 'drumline'
+        stocked['resources']['display'] = dict(stateBytes=4, stateAlignment=4, paths=0, points=0, nodes=3, texts=0,
+                                               palette=1, artwork=dict(stock='dbox', ids=ids))
+        validate_definition(stocked, 'synth')
+        children = copy.deepcopy(stocked)  # an element without an ID, through its group
+        children['resources']['display']['artwork']['ids'] = ['model_a/0', 'model_a/2/13', 'overlay', 'bg']
+        validate_definition(children, 'synth')
+        bad = [('stockVoice', 'wavetable'), ('stockVoice', 4), ('artwork', dict(stock='other', ids=ids)),
+               ('artwork', dict(stock='dbox', ids=ids[:3])), ('artwork', dict(stock='dbox', ids=ids[:3] + ['bg', 'x'])),
+               ('artwork', dict(stock='dbox', ids=['model_a', 'model_a', 'overlay', 'bg'])),
+               ('artwork', dict(stock='dbox', ids=['model-a', 'model_b', 'overlay', 'bg'])),
+               ('artwork', dict(stock='dbox', ids=['model_a/', 'model_b', 'overlay', 'bg'])),
+               ('artwork', dict(stock='dbox', ids=['model_a/x', 'model_b', 'overlay', 'bg'])),
+               ('artwork', dict(stock='dbox', ids=['/1', 'model_b', 'overlay', 'bg'])),
+               ('artwork', dict(stock='dbox', ids=ids, extra=1)), ('paths', 1)]
+        for key, value in bad:
+            changed = copy.deepcopy(stocked)
+            target = changed['resources'] if key == 'stockVoice' else changed['resources']['display']
+            target[key] = value
+            if key == 'paths':
+                target['points'] = 2
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                validate_definition(changed, 'synth')
+        effect = copy.deepcopy(fixture('probefx').definition)
+        effect['resources']['stockVoice'] = 'drumline'
+        with self.assertRaises(ValueError):
+            validate_definition(effect, 'effect')
+        # The screen loads the stock asset and binds its IDs; groups are accepted only then.
+        m = SimpleNamespace(prefix='shape', native_name='shape', definition=stocked)
+        with tempfile.TemporaryDirectory() as directory:
+            text = generate_screen(directory, m).read_text(encoding='utf-8')
+        self.assertEqual(display_ids('shape', stocked['resources']['display']), ids)
+        self.assertEqual(re.findall(r'^    "([^"]+)",$', text, re.M), ids)
+        self.assertIn('"dbox.svg"', text)
+        self.assertIn('stock_artwork = true', text)
+        with tempfile.TemporaryDirectory() as directory:
+            own = generate_screen(directory, SimpleNamespace(prefix='shape', native_name='shape',
+                                                             definition=self.engine)).read_text(encoding='utf-8')
+        self.assertIn('"shape.svg"', own)
+        self.assertIn('stock_artwork = false', own)
+        # The binding unit links once, after the shared units, only when a machine runs the engine.
+        probe = fixture('probesynth')
+        self.assertNotIn('stock_drumline', [step for _name, _m, step in plan([probe])])
+        units = plan([dataclasses.replace(probe, definition=stocked), fixture('probesources')])
+        self.assertEqual([step for _name, _m, step in units].count('stock_drumline'), 1)
+        self.assertEqual([name for name, _m, _step in units[-2:]], ['sdk/stock_drumline.o', 'sdk/stock_drumline_hooks.o'])
+        # Its page hook applies only while a machine runs the voice.
+        self.assertEqual(object_services([dataclasses.replace(probe, definition=stocked)])['sdk/stock_drumline_hooks.o'],
+                         'stock_voices')
+        self.assertNotIn('stockVoice', service_users([probe]))
+        self.assertIn('stockVoice', service_users([dataclasses.replace(probe, definition=stocked)]))
+
+    def test_stock_voices_and_stock_artwork_need_sdk_1_10(self):
+        stocked = copy.deepcopy(self.engine)
+        stocked['resources']['stockVoice'] = 'drumline'
+        for sdk, display in (('1.9', None), ('1.10', 'drawing')):
+            with self.subTest(sdk=sdk), tempfile.TemporaryDirectory() as directory:
+                folder = Path(directory) / 'probesynth'
+                shutil.copytree(FOLDER / 'probesynth', folder)
+                record = json.loads((folder / 'machine.json').read_text(encoding='utf-8'))
+                # From SDK 1.5 the layout numbers a machine: it declares no identity.
+                record = {k: v for k, v in record.items() if k != 'identity'}
+                (folder / 'machine.json').write_text(json.dumps(dict(record, sdk=sdk)), encoding='utf-8')
+                (folder / 'definition.json').write_text(json.dumps(stocked), encoding='utf-8')
+                if display is None:
+                    with self.assertRaisesRegex(ValueError, 'stockVoice'):
+                        machine_at(folder)
+                else:
+                    self.assertEqual(machine_at(folder).display, display)
 
     def test_every_kind_shares_the_controls_schema(self):
         for name in ('probesample', 'probefx'):

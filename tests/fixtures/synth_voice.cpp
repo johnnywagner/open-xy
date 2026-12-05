@@ -59,7 +59,7 @@ void note(unsigned index) {
 }
 unsigned initialized() {
     unsigned total = 0;
-    for (const Slot& slot : voices) total += slot.voice.initialized;
+    for (Slot& slot : voices) total += voice_of(slot).initialized;
     return total;
 }
 // A small random number generator for the long runs.

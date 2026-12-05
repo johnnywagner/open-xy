@@ -25,7 +25,7 @@ from .adapters import (aux_preset_files, catalog_entry, check_aux_presets, gener
                        generate_sample_callbacks, generate_screen, generate_screen_order,
                        generate_synth_controls, generate_project_companion_table, generate_track_controls,
                        generate_voice, generate_drum_callbacks, preset_files, sample_callbacks, track_control,
-                       control_callbacks)
+                       control_callbacks, envelope_view, generate_envelope_display)
 from .contributors import validate_source_boundary
 from .firmware import active_services, assemble, hook_instruction, hook_target, patch_active
 from .formats import elf32, elf_sections, require, sha
@@ -187,7 +187,8 @@ def plan(machines, profile=None):
     units = []
     for m in machines:
         if m.kind in ('synth', 'drum'):
-            steps = ('voice', *('source:' + s for s in m.sources), 'display', 'screen', 'registration',
+            steps = ('voice', *('source:' + s for s in m.sources), 'display', 'screen',
+                     *(('envelope_display', 'envelope_screen') if envelope_view(m) else ()), 'registration',
                      *(('control',) if track_control(m) else ()))
         elif m.kind == 'player':
             steps = ('player_object',)
@@ -200,6 +201,12 @@ def plan(machines, profile=None):
     units += [(f'sdk/{step}.o', None, step) for step in SDK_UNITS
               if UNIT_SERVICES.get(step) is None or UNIT_SERVICES[step] in services]
     units += [(f'sdk/extension_{e.id}.o', None, 'extension:' + e.id) for e in extensions_of(machines)]
+    # A stock engine's voice binding, once, only when a machine runs that engine.
+    engines = {m.definition['resources'].get('stockVoice') for m in machines} - {None}
+    units += [(f'sdk/stock_{engine}.o', None, 'stock_' + engine) for engine in sorted(engines)]
+    # Its stock page hooks, where the binding has any (the profile's 'stockVoice' service).
+    units += [(f'sdk/stock_{engine}_hooks.o', None, f'stock_{engine}_hooks') for engine in sorted(engines)
+              if (ROOT / TEMPLATES / f'stock_{engine}_hooks.s').is_file()]
     names = [name for name, _m, _step in units]
     require(len(names) == len(set(names)), 'Duplicate object name')
     return units
@@ -229,6 +236,8 @@ UNIT_SERVICES['keyboard_octaves'] = 'octaves'
 UNIT_SERVICES.update(dict.fromkeys(('extension_runtime', 'extension_collection', 'extension_stock'), 'extensions'))
 UNIT_SERVICES['drum_hooks'] = 'drums'
 UNIT_SERVICES['drum_synthesis_stock'] = 'drums'
+# A stock voice binding's page hooks, applied only while a machine runs that stock voice.
+UNIT_SERVICES['stock_drumline_hooks'] = 'stock_voices'
 # Track control and hidden pages run from the GUI tick hook; startup stands in for
 # the saved data's entry points in builds that don't link it.
 UNIT_SERVICES.update(dict.fromkeys(('track_control', 'track_control_table', 'track_control_hooks',
@@ -242,10 +251,11 @@ UNIT_SERVICES.update(dict.fromkeys(('master_filter_stock','master_filter_hooks',
 
 def service_users(machines):
     """What a native build's services are chosen by: its machines' kinds, the features
-    they declare ('trackControl', 'auxTrack', 'hidePages'), and 'extension' when it
-    links extensions (native builds link all of the collection's)."""
+    they declare ('trackControl', 'auxTrack', 'hidePages', 'stockVoice'), and 'extension' when
+    it links extensions (native builds link all of the collection's)."""
     users = [m.kind for m in machines] + (['extension'] if extensions_of(machines) else [])
     return (users + ['trackControl' for m in machines if track_control(m)] +
+            ['stockVoice' for m in machines if 'stockVoice' in m.definition['resources']] +
             ['auxTrack' for m in machines if track_control(m) and track_control(m).get('aux')] +
             ['hidePages' for m in machines if 'hidePages' in m.definition] +
             (['master_filter'] if any(e.master_processor is not None for e in extensions_of(machines)) else []))
@@ -417,8 +427,10 @@ def compile_collection(directory, toolchain, compiler, profile, machines, defini
     require(profiling or not sweep, 'A control sweep needs a profiling build')
     directory = Path(directory)
     for m in machines:
-        if m.display != 'stock':
+        if own_artwork(m):
             validate_panel(m)
+        if envelope_view(m):
+            validate_panel(envelope_view(m))
     check_sources(machines)
     tools = tool_paths(toolchain)
     gcc = compiler_paths(compiler)
@@ -483,14 +495,17 @@ def compile_collection(directory, toolchain, compiler, profile, machines, defini
                                                 [x.prefix for x in sample_engines if x.display != 'stock'],
                                                 effect_screens=[x.prefix for x in effects if x.display != 'stock'],
                                                 player_pages=[x.prefix for x in by_kind(machines, 'player')],
-                                                control='control' in services, aux='aux' in services)), obj)
+                                                control='control' in services, aux='aux' in services,
+                                                envelope_screens=[x.prefix for x in machines if envelope_view(x)])), obj)
             if (ROOT / TEMPLATES / (step + '.cpp')).is_file():
                 return cxx(TEMPLATES + step + '.cpp', obj)
             return assemble_unit(ROOT / TEMPLATES / (step + '.s'), obj)
         if step.startswith('source:'):
             return cxx(m.source(step.removeprefix('source:')), obj, m)
         source = {'voice': lambda: generate_voice(folder, m, sweep), 'display': lambda: display_unit(folder, m),
-                  'screen': lambda: generate_screen(folder, m), 'fx_object': lambda: generate_fx_object(folder, m, benchmark=True),
+                  'screen': lambda: generate_screen(folder, m),
+                  'envelope_display': lambda: generate_envelope_display(folder, m),
+                  'envelope_screen': lambda: generate_screen(folder, envelope_view(m)), 'fx_object': lambda: generate_fx_object(folder, m, benchmark=True),
                   'registration': lambda: generate_registration(folder, m),
                   'control': lambda: generate_control(folder, m),
                   'sample_voice': lambda: generate_sample_voice(folder, m, benchmark=True),
@@ -730,9 +745,17 @@ def player_page_ids(prefix):
             [f'{prefix}_key_{i}' for i in range(128)] + [f'{prefix}_played_{i}' for i in range(128)])
 
 
+def own_artwork(m):
+    """Whether a machine draws on artwork of its own (panel.svg.fragment), not on a
+    stock asset it names (resources.display.artwork) or a stock page."""
+    return m.display == 'drawing' and 'artwork' not in m.definition['resources'].get('display', {})
+
+
 def display_ids(prefix, display):
     """Artwork IDs of a display: its nodes (the first are the mutable paths), its
-    text slots, then its palette entries."""
+    text slots, then its palette entries. Stock artwork names its own."""
+    if 'artwork' in display:
+        return list(display['artwork']['ids'])
     return ([f'{prefix}_node_{i}' for i in range(display['nodes'])] +
             [f'{prefix}_text_{i}' for i in range(display['texts'])] +
             [f'{prefix}_palette_{i}' for i in range(display['palette'])])
@@ -752,14 +775,17 @@ def panel_root(fragment, source):
         raise ValueError(f'{source} must be one SVG element, such as <g id="..._panel">...</g> ({error})') from None
 
 
-def check_outlines(by_id, prefix, display):
-    """Drawing paths are the first nodes: exactly M, (points - 1) L and Z; filled paths must enclose area."""
+def check_outlines(by_id, prefix, display, open_lines=False):
+    """Drawing paths are the first nodes: exactly M, (points - 1) L and Z; filled paths must enclose area.
+    An M2 page's (open_lines) may instead be open, M and (points - 1) L, stroked only, as stock draws a line."""
     points = display['points']
     for name in display_ids(prefix, display)[:display['paths']]:
         node = by_id.get(name)
         commands = re.findall(r'[A-Za-z]', node.get('d', '')) if node is not None else []
         coordinates = re.findall(NUMBER, node.get('d', '')) if node is not None else []
-        require(node is not None and node.tag == 'path' and commands == ['M'] + ['L'] * (points - 1) + ['Z'] and
+        shape = ['M'] + ['L'] * (points - 1)
+        opened = open_lines and node is not None and commands == shape and node.get('fill') == 'none'
+        require(node is not None and node.tag == 'path' and (commands == shape + ['Z'] or opened) and
                 len(coordinates) == 2 * points,
                 'Mutable outline must contain exactly M, %d L and Z: %s' % (points - 1, name))
         # The stock parser merges repeated points, leaving fewer than the frame
@@ -768,7 +794,7 @@ def check_outlines(by_id, prefix, display):
         pairs = [(round(float(x) * 1024), round(float(y) * 1024)) for x, y in zip(coordinates[::2], coordinates[1::2])]
         require(len(set(pairs)) == points,
                 'Mutable outline repeats a point; the device merges repeated points, so keep each distinct: ' + name)
-        if node.get('fill') != 'none':
+        if node.get('fill') != 'none' and not opened:
             require(re.fullmatch(r'#[0-9A-Fa-f]{6}', node.get('fill', '')),
                     'Filled mutable paths need an explicit #RRGGBB fill: ' + name)
             area = sum(x * pairs[(i + 1) % points][1] - pairs[(i + 1) % points][0] * y
@@ -776,14 +802,14 @@ def check_outlines(by_id, prefix, display):
             require(area != 0, 'Filled mutable paths must enclose area: ' + name)
 
 
-def check_bindings(by_id, prefix, display):
+def check_bindings(by_id, prefix, display, open_lines=False):
     """The display's nodes, text slots and outlines in the artwork; returns its palette IDs.
     Every frame sets a bound element's whole transform, so the authored one is a
     plain translation or none: the pose before the first frame."""
     ids = display_ids(prefix, display)
     count = display['nodes'] + display['texts']
     bound, texts, palette = ids[:display['nodes']], ids[display['nodes']:count], ids[count:]
-    check_outlines(by_id, prefix, display)
+    check_outlines(by_id, prefix, display, open_lines)
     for name in bound + texts:
         node = by_id.get(name)
         kind = ('text',) if name in texts else ('path', 'circle')
@@ -816,8 +842,9 @@ def check_palette(by_id, palette):
 def validate_panel(m, fragment=None):
     """The authored SVG subset plus the display contract's required node bindings."""
     check_variant = fragment is None and getattr(m, 'grayscale', None)
-    fragment = read(m.root / 'panel.svg.fragment') if fragment is None else fragment
-    nodes = list(panel_root(fragment, m.source('panel.svg.fragment')).iter())
+    name = getattr(m, 'fragment', 'panel.svg.fragment')   # an EnvelopeView's is envelope.svg.fragment
+    fragment = read(m.root / name) if fragment is None else fragment
+    nodes = list(panel_root(fragment, m.source(name)).iter())
     ids = [node.get('id') for node in nodes if node.get('id')]
     require(len(ids) == len(set(ids)), 'Duplicate authored SVG ID')
     by_id = {node.get('id'): node for node in nodes if node.get('id')}
@@ -844,7 +871,13 @@ def validate_panel(m, fragment=None):
         require(line is not None and line.tag == 'text' and re.fullmatch(translate, line.get('transform', '')),
                 'Player page line must be a text node with transform="matrix(1 0 0 1 x y)"')
     else:
-        check_palette(by_id, check_bindings(by_id, m.prefix, m.definition['resources']['display']))
+        check_palette(by_id, check_bindings(by_id, m.prefix, m.definition['resources']['display'],
+                                           open_lines=getattr(m, 'fragment', None) == 'envelope.svg.fragment'))
+    # A node that borrows a stock outline at run time is a path leaf, whose authored
+    # commands stand in until (or unless) the stock asset is loaded.
+    for entry in m.definition['resources'].get('display', {}).get('borrow', ()):
+        node = by_id.get(f'{m.prefix}_node_{entry["node"]}')
+        require(node is not None and node.tag == 'path', f'A node that borrows an outline is a path: {m.prefix}_node_{entry["node"]}')
     validate_nodes(nodes)
     if check_variant:
         from .graphics import validate_grayscale
@@ -874,8 +907,13 @@ def prepare_assets(catalog, profile, machines):
     require(sha(catalog) == profile['stock_catalog_sha256'], 'Stock catalog hash mismatch')
     outputs = {'content/op1_factory.json': extend_catalog(catalog, profile, machines)}
     for m in machines:
-        if m.display != 'stock':
+        # Stock artwork is the device's own file; only a machine's own is installed.
+        if own_artwork(m):
             outputs[f'content/display/{m.native_name}.svg'] = screen.compose(validate_panel(m))
+        # A stock-voice synth's own M2 page; outlines it borrows come from the device's assets.
+        if envelope_view(m):
+            view = envelope_view(m)
+            outputs[f'content/display/{view.native_name}.svg'] = screen.compose(validate_panel(view))
         for path, preset in preset_files(m).items():
             outputs[path] = (json.dumps(preset, indent=2) + '\n').encode('utf-8')
     check_aux_presets(machines)

@@ -5,8 +5,8 @@ import { inputWords } from './controls.mjs';
 // draw::Input: parameters[4], elapsed, track, note_serial, reduced_motion,
 // shown[4 bytes], slots[8], held_notes, note_off_serial, shift, choices[4 bytes],
 // model. ABI 1 ends after slots, ABI 2 after note_off_serial, ABI 3 after
-// choices; ABI 4 adds a drum kit's model.
-const INPUT_BYTES = {1: 68, 2: 76, 3: 84, 4: 88};
+// choices; ABI 4 adds a drum kit's model; ABI 5 turns[4 bytes], which stay 0 here.
+const INPUT_BYTES = {1: 68, 2: 76, 3: 84, 4: 88, 5: 92};
 const integer = (value, low, high, name) => {
   if (!Number.isInteger(value) || value < low || value > high) throw new Error(`Invalid ${name}`);
   return value;

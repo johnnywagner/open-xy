@@ -69,9 +69,12 @@ struct Input {
     u32 shift;
     u8 choices[4];
     u32 model;               // A drum kit's selected key's model (its machine); 0 for other kinds.
+    // A synth's encoder turns at each position, a count that wraps (SDK 1.10). Only a
+    // real turn moves it, never a lock, an LFO or the sequencer. 0 in browser previews.
+    u8 turns[page_controls];
 };
 const u32 notes_unavailable = 0xffffffffu;
-static_assert(sizeof(Input) == 88 && __builtin_offsetof(Input, elapsed) == 16 && __builtin_offsetof(Input, track) == 20 &&
+static_assert(sizeof(Input) == 92 && __builtin_offsetof(Input, turns) == 88 && __builtin_offsetof(Input, elapsed) == 16 && __builtin_offsetof(Input, track) == 20 &&
               __builtin_offsetof(Input, note_serial) == 24 && __builtin_offsetof(Input, reduced_motion) == 28 &&
               __builtin_offsetof(Input, shown) == 32 && __builtin_offsetof(Input, slots) == 36 &&
               __builtin_offsetof(Input, held_notes) == 68 && __builtin_offsetof(Input, note_off_serial) == 72 &&

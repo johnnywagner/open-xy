@@ -71,6 +71,12 @@ every declared parameter by index (0 beyond the declared ones). A serial is a
 snapshot, not a queue: several note starts between frames can coalesce.
 Initializing or changing track must not fabricate a note.
 
+`turns` (SDK 1.10) counts a synth's encoder turns at each position, wrapping
+modulo 256. A press step counts as one, and so does holding a step whose lock
+changes the position's shown value: once, as the hold starts. Otherwise a value
+moved by a lock, an LFO, the sequencer or a preset leaves it alone, so a change
+in it is the user's own. Browser previews keep it at 0.
+
 ### Note activity (SDK 1.1)
 
 | Field | Meaning |
@@ -367,6 +373,67 @@ automatic conversion does not preserve the intended distinctions.
 The selection happens while packaging, without a firmware drawing ABI change or
 a new saved sound parameter. Preview artifacts authenticate the variant's hash
 and source alongside the original; rebuilding is required after editing either.
+
+## Stock artwork
+
+A synth can instead bind a stock display asset by its own element IDs (SDK
+1.10), so that its page draws the OP-XY's artwork without the machine shipping a
+copy:
+
+```json
+"display": {"stateBytes": 4, "stateAlignment": 4, "paths": 0, "points": 0,
+            "nodes": 12, "texts": 0, "palette": 1,
+            "artwork": {"stock": "dbox", "ids": ["model_kick_a", "...", "bg"]}}
+```
+
+`ids` names the asset's element of every node, text slot and palette entry in
+binding order, as `<prefix>_...` IDs do for the machine's own artwork. An element
+without an ID of its own is reached through a group that has one: `name/i` is
+child `i` of `name`, counted from 0 in the asset's order, and `name/i/j` goes a
+level deeper (up to four levels). The
+screen loads `<stock>.svg` from the device's `/content/display/`, and the build
+installs no artwork. Stock outlines are not reshaped (`paths` is 0); a node may
+be a group, which the frame moves, scales, turns or hides as a whole; paint
+applies only to path nodes. The stock `titles` and `values` groups show the
+controls as on any synth page. The supported asset is drumline's `dbox`. Browser
+previews draw a plain stand-in with the bound IDs, since only the device has
+the artwork.
+
+## M2 page of a stock-voice synth
+
+A synth that runs stock voices (`resources.stockVoice`) may draw its own M2
+page: declare `resources.envelopeDisplay`, a display like `resources.display`
+on artwork of its own, and supply `envelope.h`, `envelope.cpp` (namespace
+`<id>::envelope`, with `display` and `display_reset` as for the engine page)
+and `envelope.svg.fragment` (IDs `<id>_env_node_<i>`, `_text_<i>`,
+`_palette_<i>`). The build installs it as `<id>_env.svg`. Its input's four
+`parameters` are the track's envelope words 8 to 11, which stock's M2 encoders
+edit; `turns` and alternates do not apply. The artwork covers the stock header,
+as no M2 page shows one. Its mutable outlines may be open lines (`M` and `L`
+only, stroked, `fill="none"`), as stock draws an envelope's. Text slots 0 to 3
+fade with knobs 0 to 3 as stock's pages fade their titles: each frame the SDK
+scales the slot's own colour by stock's activity level for the knob, so a label
+shows while its knob turns and fades out after; faded out, it leaves the screen.
+An encoder click shows stock's amp and filter envelope pages, as on Drumline.
+
+A node may borrow the outline of a stock element instead of shipping one:
+
+```json
+"borrow": [{"node": 5, "from": "dbox_t2", "id": "asdot"}, {"node": 10, "from": "dbox", "id": "pm/5/0/0"}]
+```
+
+`from` names a stock asset (`dbox`, `dbox_t2`) and `id` an element in it, as
+`artwork.ids` do. Once that asset is loaded on the device (the machine's own
+engine page loads `dbox`; Drumline's M2 page loads `dbox_t2`), the screen copies
+the element's commands into the node's path, keeping the node's own paint and
+transform. Until then, or if the outline does not fit, the node keeps its
+authored outline: author each borrowing node as a path with room for the stock
+one (24 commands is ample) in the stock element's coordinates, since the
+borrowed outline keeps them. An entry may add `"origin": [x, y]`, a point in
+those coordinates that becomes the node's origin: the outline is moved by
+`(-x, -y)`, so an element far from the stock artwork's corner can be placed
+anywhere without its node passing `node_left`/`node_top`. Author the node's own
+outline moved the same way. Nothing of the stock asset is in the build.
 
 ## Migrating from before SDK 1.0
 

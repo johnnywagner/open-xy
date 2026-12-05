@@ -14,7 +14,7 @@ def _declare(name, signature='()'):
 
 
 def render(prefixes, effects=(), stock_page=(), sample_screens=(), effect_screens=(), player_pages=(),
-           control=False, aux=False):
+           control=False, aux=False, envelope_screens=()):
     """stock_page: engines that show a stock page (e.g. sample engines on the
     sampler page); they register on the GUI role without an own-page guard.
     sample_screens: those of them that also draw their own screen over it.
@@ -22,7 +22,9 @@ def render(prefixes, effects=(), stock_page=(), sample_screens=(), effect_screen
     registers on the GUI role.
     control: the build links the control service. Without it, the companion's
     calls into the service do nothing.
-    aux: the build links the aux service (aux tracks), which starts after it."""
+    aux: the build links the aux service (aux tracks), which starts after it.
+    envelope_screens: synths with their own M2 page (resources.envelopeDisplay),
+    whose screen registers last, in a page slot no other screen holds."""
     require(prefixes or effects or player_pages, 'Startup needs at least one machine')
     require(0 <= len(prefixes) <= ENGINE_COUNT and len(set(prefixes)) == len(prefixes),
             'Startup needs distinct engine prefixes')
@@ -75,6 +77,13 @@ def render(prefixes, effects=(), stock_page=(), sample_screens=(), effect_screen
         declarations.append('void sdk_aux_startup() __asm__("sdk_aux_startup");')
         screens.append('    sdk_aux_startup();')
     owned += [f'    if (page == value({prefix}_fx_page_id)) return {prefix}_ready() == 1;' for prefix in effect_screens]
+    require(set(envelope_screens) <= set(prefixes) - set(stock_page), 'M2 pages belong to listed synths')
+    for prefix in envelope_screens:
+        declarations += [_declare(prefix + '_env_screen_register'),
+                         f'u32 {prefix}_env_page() __asm__("{prefix}_env_page");']
+    # Last, after every numbered screen, so the page each takes is one no other holds.
+    screens += [f'    {prefix}_env_screen_register();' for prefix in envelope_screens]
+    owned += [f'    if (page && page == {prefix}_env_page()) return {prefix}_ready() == 1;' for prefix in envelope_screens]
     sample = [f'    if (engine == value({prefix}_engine_id)) return {prefix}_ready() == 1 && {prefix}_screen_ready() == 1 ? value({prefix}_screen_page_id) : 0;'
               for prefix in sample_screens]
     values = dict(DECLARATIONS='\n'.join(declarations), OWNED_SCREENS='\n'.join(owned), SAMPLE_SCREENS='\n'.join(sample),
@@ -92,8 +101,8 @@ def render(prefixes, effects=(), stock_page=(), sample_screens=(), effect_screen
 
 
 def generate(directory, prefixes, effects=(), stock_page=(), sample_screens=(), effect_screens=(), player_pages=(),
-             control=False, aux=False):
+             control=False, aux=False, envelope_screens=()):
     destination = Path(directory) / 'startup.cpp'
     destination.write_text(render(prefixes, effects, stock_page, sample_screens, effect_screens, player_pages,
-                                  control, aux), encoding='utf-8', newline='\n')
+                                  control, aux, envelope_screens), encoding='utf-8', newline='\n')
     return destination

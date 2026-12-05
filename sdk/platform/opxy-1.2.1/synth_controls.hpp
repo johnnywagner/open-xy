@@ -28,6 +28,18 @@ struct SynthControls {
     u8 shift;
     u8 shift_choices[4];
     const char* const* shift_titles;
+    // Bit s: slot s is a toggle (SDK 1.10): a press flips it through stock's set
+    // and the position's turns keep their own slot, its title showing while on.
+    u8 toggles;
+    // Its voices are stock drumline's (resources.stockVoice "drumline"), and its
+    // own M2 page (resources.envelopeDisplay): the page while that screen is ready,
+    // else 0; null without one (stock_drumline.cpp).
+    bool stock_drumline;
+    u32 (*envelope_page)();
+    // A press step (SDK 1.10): pressing the encoder of position s, an enum's own
+    // position, moves that many choices on through stock's editor (locks
+    // included), wrapping from the last choices to the first; 0 for none.
+    u8 press_steps[parameter_slots];
     u32 engine() const { return static_cast<u32>(reinterpret_cast<__UINTPTR_TYPE__>(id)); }
 };
 // An owned effect on send track 14 or 15 as its own page shows it (SDK 1.7):
@@ -62,6 +74,8 @@ extern const opxy::u32 sdk_synth_control_count __asm__("sdk_synth_control_count"
 // The parameter slot each of a track's four page positions edits and shows:
 // 0..3 unless an owned synth's encoder press selected an alternate. GUI only.
 void sdk_synth_shown(opxy::u32 track, opxy::u8* shown) __asm__("sdk_synth_shown");
+// Each position's encoder turns on the track's owned synth, a count that wraps. GUI only.
+void sdk_synth_turns(opxy::u32 track, opxy::u8* turns) __asm__("sdk_synth_turns");
 bool sdk_synth_value(opxy::u32 track, opxy::u32 slot, opxy::i32 value, char* text) __asm__("sdk_synth_value");
 // The slot shown at page position `index` while engine is the selected track's
 // owned synth, as last refreshed; other indices and engines map to themselves.

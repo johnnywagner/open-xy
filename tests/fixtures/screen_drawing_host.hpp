@@ -14,22 +14,30 @@ inline bool display_valid(const Frame*) { return false; }
 inline opxy::u32 sdk_drum_pad(opxy::u32, opxy::u32) { return 0; }
 namespace opxy { namespace screen { namespace {
 struct Vector { u32 begin, end, capacity; };
+inline bool ordered(const Vector& v) { return v.begin && v.end >= v.begin && v.capacity >= v.end; }
 struct Command { i32 x, y; u32 type; };
 struct Leaf {};
 struct PathNode { Leaf leaf; Vector commands; };
 struct Base { const void* svg; u32 page; Leaf* values[4]; Leaf* titles[4]; };
-struct Controls { bool valid; u32 track; u8 shown[4]; i32 values[4], slots[8]; u32 model, pad; bool choosing; u32 shift; u8 choices[4]; };
+struct Controls { bool valid; u32 track; u8 shown[4]; i32 values[4], slots[8]; u32 model, pad; bool choosing; u32 shift; u8 choices[4]; u8 turns[4]; };
 inline PathNode* path_node(void* raw) { return static_cast<PathNode*>(raw); }
 template<class T> void clear(T*) {}
 inline void bind_controls(Base*) {}
-inline void* find(Base*, const char*) { return nullptr; }
+static int group_child[4];  // a group named "group" whose children are these words
+inline void* find(Base*, const char* id) {
+    return id[0] == 'g' && id[1] == 'r' && !id[5] ? static_cast<void*>(group_child) : nullptr;
+}
+inline void* child(void* node, u32 i) { return node == group_child && i < 4 ? &group_child[i] : nullptr; }
 inline Leaf* text_node(void*) { return nullptr; }
+inline PathNode* transform_node(void*) { return nullptr; }
 inline u32 palette_ids(void*, const void*) { return 0; }
 inline void invalidate(PathNode*) {}
 template<unsigned N> void set_words(Leaf*, const u32 (&)[N], const i32 (&)[N]) {}
 inline void paint(void*, u32, bool) {}
 inline void set_text(Leaf*, const char*) {}
 inline u32 note_serial(u32) { return 0; }
+inline u32 loop_hit() { return 0; }
+inline i32 held_step() { return -1; }
 inline bool refresh_controls(Base*, Controls&) { return false; }
 inline void draw(Base*) {}
 }}}

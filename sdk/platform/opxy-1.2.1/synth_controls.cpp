@@ -4,7 +4,9 @@
 // parameter; a turn edits the selected one, an enum one choice per detent; the
 // track menu's scramble also randomizes the alternates. Everything else reaches stock as before.
 #include "synth_controls.hpp"
+#if OPXY_SYNTH_EXTRAS
 #include <opxy/stock_drumline.hpp>
+#endif
 #include <opxy/effect.hpp>
 #include "shift_row.hpp"
 #include "synth_shift.hpp"
@@ -283,6 +285,7 @@ const char* shift_title(u32 engine, u32 position) {
     return entry < s->count ? s->titles[entry] : "";
 }
 
+#if OPXY_SYNTH_EXTRAS
 // A toggle's values: its two-choice enum's centres, as a stepped edit stores them.
 const opxy::i32 kToggleOff = 0x20000000, kToggleOn = 0x60000000;
 bool toggle_on(opxy::i32 value) { return value >= 0x40000000; }
@@ -290,17 +293,18 @@ bool toggle_on(opxy::i32 value) { return value >= 0x40000000; }
 // A press on a position: its next slot, or a toggle's flip. A toggle is written
 // only here, never through stock's editor, so a step can't lock it: the stored
 // word a project saves, then stock's set, which publishes it to the voices.
-void press_position(const SynthControls* m, Track* t, u32 track, u32 position) {
+void press_position(const SynthControls* m, Track* t, u32 position) {
     const u32 next = m->next[t->slots[position]];
     if (next >= opxy::parameter_slots) return;
-    if (!(m->more().toggles >> next & 1)) {
-        t->slots[position] = static_cast<u8>(next);
+    if (m->more().toggles >> next & 1) {
+        const u32 track = byte(kSelectedTrack);
+        const u32 current = stock<u32(u32)>(0x8d587708)(track) + 0x3864 + next * 4;
+        const opxy::i32 value = toggle_on(*reinterpret_cast<const volatile opxy::i32*>(current)) ? kToggleOff : kToggleOn;
+        *reinterpret_cast<volatile opxy::i32*>(current) = value;
+        set_parameter(kProject, track, next, value);
         return;
     }
-    const u32 current = stock<u32(u32)>(0x8d587708)(track) + 0x3864 + next * 4;
-    const opxy::i32 value = toggle_on(*reinterpret_cast<const volatile opxy::i32*>(current)) ? kToggleOff : kToggleOn;
-    *reinterpret_cast<volatile opxy::i32*>(current) = value;
-    set_parameter(kProject, track, next, value);
+    t->slots[position] = static_cast<u8>(next);
 }
 
 // A press step: the position's enum moves press_steps choices on through stock's
@@ -325,6 +329,12 @@ void press_step(const SynthControls* m, u32 track, u32 slot) {
         return;
     edit(kProject, track, slot, back);
 }
+#else
+void press_position(const SynthControls* m, Track* t, u32 position) {
+    const u32 next = m->next[t->slots[position]];
+    if (next < opxy::parameter_slots) t->slots[position] = static_cast<u8>(next);
+}
+#endif
 }
 
 void sdk_synth_shown(u32 track, u8* slots) {
@@ -338,11 +348,13 @@ u32 sdk_synth_title_slot(u32 engine, u32 index) {
     const u32 track = byte(kSelectedTrack);
     if (track >= kAllTracks || index >= opxy::page_controls || !engine || tracks[track].engine != engine) return index;
     const u32 slot = tracks[track].slots[index];
+#if OPXY_SYNTH_EXTRAS
     // A toggle that is on titles its position.
     if (const SynthControls* m = owned(engine)) {
         const u32 next = m->next[slot];
         if (next < opxy::parameter_slots && (m->more().toggles >> next & 1) && toggle_on(current_value(track, next))) return next;
     }
+#endif
     return slot;
 }
 
@@ -376,6 +388,7 @@ void sdk_synth_press(u32 encoder) {
         return;
     }
     if (controller == kInstrumentController && word(kInstrumentPage) == 0 && (m = machine(byte(kSelectedTrack), t))) {
+#if OPXY_SYNTH_EXTRAS
         // A press step moves its own position's enum (it has no alternates).
         const u32 own = t->slots[encoder];
         if (own < opxy::parameter_slots && m->more().press_steps[own]) {
@@ -387,13 +400,14 @@ void sdk_synth_press(u32 encoder) {
 #endif
             return;
         }
+#endif
         // A paged synth's or a drum kit's press moves the whole row; a slot the
         // selected key's model leaves unnamed shows blank. A key whose model has
         // no second row stays on its first.
         if (!second_row(m->engine(), byte(kSelectedTrack))) return;
         for (u32 i = 0; i < opxy::page_controls; ++i) {
             if (i != encoder && !m->page) continue;
-            press_position(m, t, byte(kSelectedTrack), i);
+            press_position(m, t, i);
         }
 #if OPXY_CONTROL_INTERACTION
         capture_interaction(kProject, byte(kSelectedTrack), m->engine(), encoder, t->slots[encoder]);
@@ -403,7 +417,7 @@ void sdk_synth_press(u32 encoder) {
         // The page of a machine holding an aux track, as on an instrument track.
         for (u32 i = 0; i < opxy::page_controls; ++i) {
             if (i != encoder && !m->page) continue;
-            press_position(m, t, byte(kSelectedTrack), i);
+            press_position(m, t, i);
         }
     } else if (controller == kAuxController && (m = send_effect(selected_track(), t))) {
         // An owned effect's send page: the click selects the position's next
@@ -474,6 +488,7 @@ void sdk_synth_shift_press(u32 track, u32 code, u32 last) {
 // one choice per detent. A newer one's enum turns through 00 to 99 like stock's. A
 // stock-voice synth's M2 loop word (8) turns one choice per detent.
 u32 sdk_param_steps(u32 track, u32 index, u32* scale) {
+#if OPXY_SYNTH_EXTRAS
     // A stock-voice synth's M2 loop word: its three choices, one per detent.
     if (index == 8) {
         const SynthControls* d = editor(track);
@@ -482,6 +497,7 @@ u32 sdk_param_steps(u32 track, u32 index, u32* scale) {
             return opxy::stock_drumline::loop_choices;
         }
     }
+#endif
     const SynthControls* m = index < opxy::parameter_slots ? editor(track) : nullptr;
     if (m && m->steps[index]) {
         *scale = 1;
@@ -503,6 +519,7 @@ u32 sdk_param_steps(u32 track, u32 index, u32* scale) {
 // sync; sdk_param_steps). It moves one choice per kLoopDetents detents the same
 // way, counted per track; turns past either end do nothing. The move is one
 // detent through stock's editor, so a held step locks it as any edit would.
+#if OPXY_SYNTH_EXTRAS
 namespace {
 const u32 kLoopWord = 8, kGateWord = 10;
 // Gate's continuous step a detent, as a fraction of stock's: 3/2.
@@ -535,9 +552,11 @@ u32 loop_turn(u32 project, u32 track, u32 event) {
     return stock<u32(u32, u32, u32, const opxy::i32*)>(0x8d5ad5bc)(project, track, kLoopWord, turn);
 }
 }
+#endif
 
 u32 sdk_synth_turn(u32 project, u32 track, u32 index, u32 event) {
     Track* t;
+#if OPXY_SYNTH_EXTRAS
     if (event && (index == kLoopWord || index == kGateWord) && track < opxy::platform::kTracks &&
         word(kInstrumentPage) == 1 && !*reinterpret_cast<const volatile u32*>(kM2Toggle)) {
         const SynthControls* owner = machine(track, t);
@@ -555,6 +574,7 @@ u32 sdk_synth_turn(u32 project, u32 track, u32 index, u32 event) {
             return stock<u32(u32, u32, u32, const opxy::i32*)>(0x8d5ad5bc)(project, track, index, reversed);
         }
     }
+#endif
     // The instrument controller maps Shift's engine-page row to slots 4..7.
     // Reinterpret it as fine editing of the same visible position, including
     // an alternate selected by a click. Other pages keep stock routing.
@@ -777,7 +797,11 @@ u32 sdk_synth_scramble(u32 project, u32 track, u32 index, opxy::i32 value) {
     const SynthControls* m = synth(track);
     if (!m) return result;
     for (u32 s = opxy::page_controls; s < opxy::parameter_slots; ++s)
+#if OPXY_SYNTH_EXTRAS
         if (m->next[s] != s && !((m->absent | m->more().toggles) & (1u << s)))
+#else
+        if (m->next[s] != s && !(m->absent & (1u << s)))
+#endif
             set_parameter(project, track, s, stock<opxy::i32(u32, u32)>(0x8c0b5230)(s, 0));
     return result;
 }
@@ -963,6 +987,7 @@ u32 control_ratio(i32 value, const u32* anchors, u32 count) {
 }
 }}
 
+#if OPXY_SYNTH_EXTRAS
 // A track's word as stock's pages show it, for an M2 page's controls (words 8..11,
 // screen_drawing.hpp): stock's displayed value 8d5ac9dc(project, track, index, 1),
 // a held step's lock, else the live value while the sequencer plays (its locks),
@@ -986,3 +1011,4 @@ const char* sdk_synth_envelope_label(opxy::u32 engine, opxy::u32 slot) {
     const SynthControls* m = slot < 4 ? owned(engine) : nullptr;
     return m && m->more().stock_drumline ? names[slot] : nullptr;
 }
+#endif

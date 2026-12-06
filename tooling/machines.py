@@ -1067,9 +1067,10 @@ def site_reserved(path=None):
 # machine using it runs as in a collection with such a machine: kit_controls (OPXY_KIT_CONTROLS: the shared drum
 # units' calls into the drum-kit controls resolve to the link-time stub, kit_absent), model_edit (OPXY_MODEL_EDIT:
 # the shared drum editor finds no kit in the empty table of model editors) and control_interaction (synth_controls
-# records the last control touched, which nothing then reads). Every build from the checkout reads the list, so
-# native builds match the site's links. A site that declares none builds as before.
-SITE_FEATURES = ('control_interaction', 'kit_controls', 'model_edit')
+# records the last control touched, which nothing then reads) and synth_extras (OPXY_SYNTH_EXTRAS: the shared synth
+# units read a controls row's SynthExtras, which every row without one leaves null). Every build from the checkout
+# reads the list, so native builds match the site's links. A site that declares none builds as before.
+SITE_FEATURES = ('control_interaction', 'kit_controls', 'model_edit', 'synth_extras')
 
 
 def site_features(path=None):

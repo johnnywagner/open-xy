@@ -23,7 +23,7 @@ from .adapters import (kit_controls, model_edit, pad_mix, player_buttons, player
                        check_aux_presets, check_track_controls, generate_control, generate_display, generate_fx_object,
                        generate_player_object, generate_registration, generate_registration_stock, generate_sample_voice,
                        generate_screen, generate_screen_order, generate_voice, preset_files, track_control,
-                       envelope_view, generate_envelope_display)
+                       envelope_view, generate_envelope_display, synth_extras)
 from .contributors import validate_source_boundary
 from .definitions import PLAYER_TIMED_STEP_SDK, device_identity as declares_device_identity, extended_display, paged, shift_parameters, synth_shift
 from .firmware import active_services, assemble, hook_instruction, hook_symbol, hook_target, patch_active
@@ -388,6 +388,12 @@ PLAYER_BUTTONS_DEFINE = '-DOPXY_PLAYER_BUTTONS=1'
 # shared editor's call into its editor (drum_model_edit.hpp). Every other build compiles
 # those units as before.
 MODEL_EDIT_DEFINE = '-DOPXY_MODEL_EDIT=1'
+# Defined for every SDK unit of a build with a synth whose controls row has a SynthExtras
+# (adapters.synth_extras: press toggles, press steps or stock drumline voices, SDK 1.43), or a
+# site that declares synth_extras: the shared synth controls, LFO labels and stock page lookups
+# for them (synth_controls.cpp, lfo.cpp, registration_stock.cpp.in). Every other build compiles
+# those units as before.
+SYNTH_EXTRAS_DEFINE = '-DOPXY_SYNTH_EXTRAS=1'
 # Defined for every SDK unit, C++ and assembly, of a collection that offers hot_code (hot_code_offered: it
 # names a plan, at 0 or 1): each reference SDK code makes to stock's L1 code is then one whole load
 # (stock.hpp stock_whole, `Pn = imm32` in assembly) that the step reads exactly. The same objects serve the
@@ -454,9 +460,11 @@ def finish_machine_object(data, m, step):
 
 
 def sdk_defines(machines):
-    """The SDK 1.25 define a build's machines ask for, or its site declares (site_features): none for a build
-    without a modelEdit kit."""
-    return (MODEL_EDIT_DEFINE,) if any(model_edit(m) for m in machines) or 'model_edit' in site_features() else ()
+    """The SDK 1.25 and 1.43 defines a build's machines ask for, or its site declares (site_features): none for
+    a build without a modelEdit kit or a synth with a SynthExtras (adapters.synth_extras)."""
+    edit = (MODEL_EDIT_DEFINE,) if any(model_edit(m) for m in machines) or 'model_edit' in site_features() else ()
+    extras = any(getattr(m, 'kind', None) == 'synth' and synth_extras(m) for m in machines) or 'synth_extras' in site_features()
+    return edit + ((SYNTH_EXTRAS_DEFINE,) if extras else ())
 
 
 def compile_cxx(cxx, assembler, source, obj, includes=(), defines=(), hot=None):

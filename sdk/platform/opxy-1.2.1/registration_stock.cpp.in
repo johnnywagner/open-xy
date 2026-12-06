@@ -52,6 +52,7 @@ int sdk_screen_ready(const Record* r, const Screen* screen) { return screen_read
 int sdk_engine_ready(const Record* r, const Screen* screen) { return ready(kEngines, kPages, *r, screen); }
 int sdk_effect_ready(const Record* r, const Screen* screen) { return ready(kEffects, kPages, *r, screen); }
 int sdk_stock_engine_known(const void* name) { return known(kEngines, static_cast<const StockString*>(name)); }
+#if OPXY_SYNTH_EXTRAS
 // The highest page slot no screen holds, above stock's "none" page and below the
 // last, which layouts keep for an SDK overlay; 0 when every one is held. A page a
 // machine draws without a layout number (a stock-voice synth's M2 page) takes it
@@ -81,6 +82,7 @@ const void* sdk_screen_with_asset(const char* stem) {
     }
     return 0;
 }
+#endif
 int sdk_name_matches(const Record* r, const void* string) {
     return name_matches(*r, static_cast<const StockString*>(string));
 }

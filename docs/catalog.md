@@ -323,6 +323,7 @@ declaring the features in `catalog/bundles.json` `"features"`:
 | `kit_controls` | The drum units' calls into the [drum-kit controls](api.md) (`OPXY_KIT_CONTROLS`) |
 | `model_edit` | The shared drum editor's call into a kit's model editor (`OPXY_MODEL_EDIT`) |
 | `control_interaction` | `synth_controls` with the last control touched captured (`opxy/control_interaction.hpp`) |
+| `synth_extras` | `synth_controls`, `lfo` and `registration_stock` reading a synth's press toggles, press steps and stock drumline voices (`OPXY_SYNTH_EXTRAS`) |
 
 Each is a declared opt-in, and a selection without a machine using it behaves
 exactly as in a collection with such a machine:
@@ -333,6 +334,8 @@ exactly as in a collection with such a machine:
   editors, which is empty, so it edits as stock does.
 - `control_interaction`: `synth_controls` always records the last control
   touched; nothing reads it without such a synth.
+- `synth_extras`: every controls row without them holds a null `SynthExtras`,
+  so the shared synth units take stock's path as before.
 
 The repository's tests compile each feature's units in their "on" form but do
 not link them. The site export's link check covers it in part: it links every

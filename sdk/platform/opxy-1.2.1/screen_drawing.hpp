@@ -64,8 +64,9 @@ binding::Frame display_frame;
 // alike. A synth's, a sample engine's and, from SDK 1.21, a drum kit's serial,
 // which reads the played pad from its snapshot (sdk_drum_trigger).
 // A looping drumline voice (SDK 1.43) restarts its hit without a note start,
-// posting each re-hit instead (screen.hpp loop_hit); a re-hit on this track
-// strikes as a note does, as stock Drumline's page re-triggers on it (8d530794).
+// posting each re-hit instead (screen.hpp loop_hit); on a screen that counts
+// them (stock artwork or an M2 page), a re-hit on this track strikes as a note
+// does, as stock Drumline's page re-triggers on it (8d530794).
 struct LoopHits { u32 valid, last, count; };
 LoopHits loop_hits;
 u32 loop_rehits(u32 track) {
@@ -75,8 +76,9 @@ u32 loop_rehits(u32 track) {
     loop_hits.valid = 1;
     return loop_hits.count;
 }
-u32 track_note_serial(const Controls& controls) {
-    return controls.track < 8 ? note_serial(controls.track) + loop_rehits(controls.track) : 0;
+u32 track_note_serial(const Controls& controls, bool rehits) {
+    if (controls.track >= 8) return 0;
+    return rehits ? note_serial(controls.track) + loop_rehits(controls.track) : note_serial(controls.track);
 }
 // A drum kit declaring an SDK before 1.21 keeps the serial it was written
 // against: its display is struck only by its selected pad's notes. Audio and
@@ -127,7 +129,8 @@ template <class Machine> struct Drawing {
     static_assert(sizeof(Machine::ids) / sizeof(Machine::ids[0]) == node_count + text_count + palette_count,
                   "Drawing artwork IDs");
     static_assert(Machine::borrow_count <= 32, "Borrowed outlines");
-    using Renderer = RetainedDrawing<Frame>;
+    // Stock artwork and M2 pages also animate the open lines stock builds for strokes.
+    using Renderer = RetainedDrawing<Frame, Machine::stock_artwork || Machine::envelope>;
     using Object = typename Renderer::Object;
     static void init(Object* o) {
         clear(o);
@@ -202,7 +205,7 @@ template <class Machine> struct Drawing {
         if (Machine::selected_pad) {
             display_input.note_serial = selected_pad_serial(controls);
         } else {
-            display_input.note_serial = track_note_serial(controls);
+            display_input.note_serial = track_note_serial(controls, Machine::stock_artwork || Machine::envelope);
             if (Machine::played_pad) played_pad_snapshot(controls, display_input.note_serial, display_input);
         }
         sdk_display_note_activity(controls.track, &display_input);

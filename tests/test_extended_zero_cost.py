@@ -41,7 +41,7 @@ PLAIN_ONLY = {
     'if (Machine::selected_pad)',
     'input.note_serial = selected_pad_serial(controls)',
     'else',
-    'input.note_serial = track_note_serial(controls)',
+    'input.note_serial = track_note_serial(controls, Machine::stock_artwork || Machine::envelope)',
     # A stock-voice synth's M2 page (SDK 1.43) reads the track's words 8..11; it draws on
     # its own plain artwork, never an extended display.
     'if (Machine::envelope) for (u32 i = 0; i < page_controls; ++i)',

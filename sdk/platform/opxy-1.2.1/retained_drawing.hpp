@@ -3,7 +3,8 @@
 namespace opxy {
 namespace screen {
 namespace {
-template <class Frame> struct RetainedDrawing {
+// open_lines (SDK 1.43: stock artwork and M2 pages) also accepts open paths in geometry().
+template <class Frame, bool open_lines = false> struct RetainedDrawing {
     enum {
         path_count = Frame::path_count,
         point_count = Frame::point_count,
@@ -24,8 +25,8 @@ template <class Frame> struct RetainedDrawing {
     };
 
     // The path's command vector begin if it is exactly M, (points - 1) L, Z, or
-    // the open M, (points - 1) L that stock builds for a line (an M2 page's
-    // outlines, which only stroke); else 0.
+    // with open_lines the open M, (points - 1) L that stock builds for a line (an
+    // M2 page's outlines, which only stroke); else 0.
     static u32 geometry(void *raw) {
         const PathNode *node = path_node(raw);
         if (!node)
@@ -33,7 +34,7 @@ template <class Frame> struct RetainedDrawing {
         const Vector &v = node->commands;
         if (!v.begin || v.begin & 3 || v.end < v.begin || v.capacity < v.end)
             return 0;
-        const bool open = v.end - v.begin == 32 * point_count;
+        const bool open = open_lines && v.end - v.begin == 32 * point_count;
         if ((!open && v.end - v.begin != 32 * (point_count + 1)) || v.capacity - v.begin > 4096)
             return 0;
         const Command *command = reinterpret_cast<const Command *>(v.begin);

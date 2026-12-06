@@ -68,6 +68,20 @@ class SynthSteps(unittest.TestCase):
                 text = generate_synth_controls(directory, machines).read_text(encoding='utf-8')
             self.assertRegex(text, r'\{3, 0, 0, 0, 0, 0, 0, 0\}')
 
+    def test_only_a_build_with_synth_extras_compiles_the_shared_units_with_the_define(self):
+        from tooling import native
+        from tooling.adapters import synth_extras
+        from tooling.machines import site_features
+        stepped = self.synth(enum('mode', 3, pressStep=1))
+        plain = SimpleNamespace(kind='synth', definition=fixture('probesynth').definition)
+        extras = SimpleNamespace(kind='synth', definition=stepped)
+        self.assertFalse(synth_extras(plain))
+        self.assertTrue(synth_extras(extras))
+        # Without such a synth, only a site declaring the feature (catalog/bundles.json) builds them with it.
+        site = 'synth_extras' in site_features()
+        self.assertEqual(native.SYNTH_EXTRAS_DEFINE in native.sdk_defines([plain]), site)
+        self.assertIn(native.SYNTH_EXTRAS_DEFINE, native.sdk_defines([plain, extras]))
+
     def test_hook_replaces_the_step_count_call(self):
         hooks = [p for p in config()['patches'] if p.get('symbol') == 'sdk_param_steps']
         self.assertEqual(len(hooks), 1)

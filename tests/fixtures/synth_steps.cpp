@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+// A build with a press toggle compiles the shared synth controls with its extras.
+#define OPXY_SYNTH_EXTRAS 1
 #include <synth_controls.cpp>
 // This fixture has no synthesis drum kits.
 const opxy::platform::DrumMachine* sdk_drum_machine(opxy::u32) { return nullptr; }

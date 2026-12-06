@@ -812,6 +812,12 @@ acceleration. Stock consumes the event synchronously and still owns lock
 editing and publication. The selection is GUI state per track, reset when the
 track's engine changes. Other pages and unowned engines retain stock routing.
 
+Press toggles and press steps, and a stock-voice synth's M2 turns and LFO names
+below, are compiled into the shared units (`synth_controls`, `lfo`,
+`registration_stock`) only in a build with such a synth (`OPXY_SYNTH_EXTRAS`); a
+controls row points at its `SynthExtras`, or holds null. Every other build
+compiles those units as before.
+
 A press toggle is never selected: the press writes its word at track object
 `+0x3864` and calls stock's setter `0x8d5acf28`, as a stored track control write
 does, without passing through the editor that records locks. The title hook
@@ -825,11 +831,6 @@ first and last choice; `event[0]` is the continuous step. The event is
 `{n, n, 0}`. If neither the shown value (`8d5ac9dc(project, track, index, 1)`)
 nor the stored word has left its group of choices afterwards (the editor stopped
 at the last choice), it sends `{-c, -c, 0}` for its `c` choices, back to the first.
-
-A step held for a lock is the word at `86bda0c8` (−1 with none), which stock's
-editor tests through `8d5b7e34` to edit the lock. When it changes to a step,
-the screen counts one display turn for each position whose shown value (stock's
-vector `8d4d72a8`, the held step's locks) differs from the frame before.
 
 Holding the track key and choosing scramble randomizes the track's parameters
 0..3 and its other preset groups, but never 4..7. Its last stock write is

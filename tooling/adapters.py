@@ -1278,6 +1278,24 @@ def toggle_slots(definition):
     return [i for i, p in enumerate(definition['parameters']) if p.get('toggle')]
 
 
+def extras_fields(m):
+    """A synth's SynthExtras fields (SDK 1.43): its toggle bits, whether it runs stock drumline
+    voices and its eight press steps."""
+    synth = getattr(m, 'kind', 'synth') == 'synth'
+    toggles = sum(1 << i for i in toggle_slots(m.definition)) if synth else 0
+    drumline = synth and m.definition['resources'].get('stockVoice') == 'drumline'
+    press_steps = [p.get('pressStep', 0) if synth and i < SYNTH_POSITIONS else 0
+                   for i, p in enumerate(m.definition['parameters'])]
+    return toggles, drumline, press_steps + [0] * (8 - len(press_steps))
+
+
+def synth_extras(m):
+    """Whether a synth's controls row points at a SynthExtras: it has press toggles, press steps or
+    stock drumline voices. A build with one compiles its SDK units with OPXY_SYNTH_EXTRAS (native.py)."""
+    toggles, drumline, press_steps = extras_fields(m)
+    return bool(toggles or drumline or any(press_steps))
+
+
 def enum_steps(parameter):
     """An enum's choice count, for stock's stepped encoder edits; 0 for any other control and for an
     enum too large for stock's step table (fewer than 256 steps)."""
@@ -1389,12 +1407,8 @@ def synth_control_row(m):
         extra = f', 0, {{1, 1, 1, 1}}, nullptr, {{{codes}}}'
     # Toggles, press steps and stock drumline voices with an own M2 page (SDK 1.43): a
     # SynthExtras the row points at, after the fields before it; null without any.
-    toggles = sum(1 << i for i in toggle_slots(m.definition))
-    drumline = m.kind == 'synth' and m.definition['resources'].get('stockVoice') == 'drumline'
-    press_steps = [p.get('pressStep', 0) if m.kind == 'synth' and i < SYNTH_POSITIONS else 0
-                   for i, p in enumerate(m.definition['parameters'])]
-    press_steps += [0] * (8 - len(press_steps))
-    if toggles or drumline or any(press_steps):
+    toggles, drumline, press_steps = extras_fields(m)
+    if synth_extras(m):
         # The fields before it, as far as the row has none: shift, its choices and titles,
         # stock_shift, synth_shift.
         given = 3 if shift else 5 if synth_shift(m.definition) else 4 if own_screen and 'stockShift' in m.definition['resources'] else 0

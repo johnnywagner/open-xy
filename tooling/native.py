@@ -22,7 +22,8 @@ from . import audio_telemetry, benchmark, data_moves, extensions, hot_code, l2_e
 from .adapters import (kit_controls, model_edit, pad_mix, player_buttons, player_instrument, player_lifecycle, player_project_state, played_pad, aux_preset_files, catalog_entry,
                        check_aux_presets, check_track_controls, generate_control, generate_display, generate_fx_object,
                        generate_player_object, generate_registration, generate_registration_stock, generate_sample_voice,
-                       generate_screen, generate_screen_order, generate_voice, preset_files, track_control)
+                       generate_screen, generate_screen_order, generate_voice, preset_files, track_control,
+                       envelope_view, generate_envelope_display)
 from .contributors import validate_source_boundary
 from .definitions import PLAYER_TIMED_STEP_SDK, device_identity as declares_device_identity, extended_display, paged, shift_parameters, synth_shift
 from .firmware import active_services, assemble, hook_instruction, hook_symbol, hook_target, patch_active
@@ -594,7 +595,8 @@ def plan(machines, profile=None):
     units = []
     for m in machines:
         if m.kind in ('synth', 'drum'):
-            steps = ('voice', *('source:' + s for s in m.sources), 'display', 'screen', 'registration',
+            steps = ('voice', *('source:' + s for s in m.sources), 'display', 'screen',
+                     *(('envelope_display', 'envelope_screen') if envelope_view(m) else ()), 'registration',
                      *(('control',) if track_control(m) else ()))
         elif m.kind == 'player':
             steps = ('player_object',)
@@ -647,7 +649,7 @@ SDK_UNITS = ('divide', 'sample_kernel', 'memory', 'registration', 'registration_
              'telemetry_protocol', 'telemetry_native', 'telemetry_hooks', 'telemetry_registry', 'device_identity',
              'device_identity_hooks', 'sample_studio_host', 'sample_studio_hooks', 'sample_studio_audio', 'master_bus',
              'track_instrument', 'track_instrument_hooks', 'player_lifecycle', 'player_lifecycle_hooks', 'player_buttons', 'player_project',
-             rom_float.UNIT, 'l2_loader', 'l2_loader_hooks')
+             rom_float.UNIT, 'l2_loader', 'l2_loader_hooks', 'stock_drumline', 'stock_drumline_hooks')
 # SDK units that exist only for a profile service, linked when a machine needs it.
 UNIT_SERVICES = dict.fromkeys(('sample_machines', 'sample_hooks', 'sample_callbacks', 'sample_cache',
                                'sample_cache_stock', 'sample_cache_hooks', 'sample_progress',
@@ -725,6 +727,9 @@ UNIT_SERVICES['synth_shift_hooks'] = 'synth_shift'
 # the selected synths' and effects' banks, which their records give (audio_owner.hpp).
 UNIT_SERVICES.update(dict.fromkeys(('telemetry_protocol', 'telemetry_native', 'telemetry_hooks',
                                     'telemetry_registry'), 'telemetry'))
+# Stock drumline voices inside a synth (stock_drumline.cpp) and its M2 page hooks
+# (stock_drumline_hooks.s), linked only while a machine declares resources.stockVoice.
+UNIT_SERVICES.update(dict.fromkeys(('stock_drumline', 'stock_drumline_hooks'), 'stock_voices'))
 # Track control and hidden pages run from the GUI tick hook; startup stands in for
 # the saved data's entry points in builds that don't link it.
 UNIT_SERVICES.update(dict.fromkeys(('track_control', 'track_control_hooks',
@@ -770,7 +775,8 @@ def service_users(machines):
     whose screen shows its own audio; 'deviceIdentity': a machine of any kind declaring
     deviceIdentity; 'trackInstrument': a note player declaring it; 'controlUpdates', 'lifecycle',
     'saveShift', 'shiftButtons': a note player declaring them;
-    'romFloat': a machine of any kind declaring romFloat),
+    'romFloat': a machine of any kind declaring romFloat; 'stockVoice': a synth running stock
+    voices),
     'extension' when it links extension code (native builds link all of the collection's;
     settings extensions link none), the capabilities they declare ('master_filter',
     'drumline_page', 'sampleStudio': a sample_studio extension, which needs a sample-family
@@ -785,6 +791,7 @@ def service_users(machines):
     control = any(track_control(m) or 'hidePages' in m.definition for m in machines)
     return (users + (['checkpoint'] if checkpoint else []) +
             (['checkpointControl'] if checkpoint and control else []) + ['trackControl' for m in machines if track_control(m)] +
+            ['stockVoice' for m in machines if 'stockVoice' in m.definition['resources']] +
             ['auxTrack' for m in machines if track_control(m) and track_control(m).get('aux')] +
             ['hidePages' for m in machines if 'hidePages' in m.definition] +
             ['padMix' for m in machines if pad_mix(m)] +
@@ -963,6 +970,8 @@ def service_fallbacks(services, shared=False):
         fallbacks.setdefault('samples', {})['sdk_sample_machine'] = 'kit_absent'
     if 'drumline' in services:
         fallbacks['drumline'] = {'sdk_drumline_service': 'kit_absent'}
+    if 'stock_voices' in services:
+        fallbacks['stock_voices'] = dict.fromkeys(('sdk_stock_voice_startup', 'sdk_stock_voice_page_owned'), 'kit_absent')
     if 'mixer' in services:
         fallbacks['drum_sends'] = dict.fromkeys(MIXER_SENDS, 'kit_absent')
         fallbacks['sample_studio'] = dict.fromkeys(MIXER_STUDIO, 'kit_absent')
@@ -1281,6 +1290,8 @@ def adapter_source(folder, m, step, sweep, services, memory=voice_heap.STANDARD)
         return folder / 'display_binding.cpp'
     return {'voice': lambda: generate_voice(folder, m, sweep, idle='idle' in services, memory=memory), 'display': display_unit,
             'screen': lambda: generate_screen(folder, m),
+            'envelope_display': lambda: generate_envelope_display(folder, m),
+            'envelope_screen': lambda: generate_screen(folder, envelope_view(m)),
             'fx_object': lambda: generate_fx_object(folder, m, benchmark=True, idle='idle' in services),
             'registration': lambda: generate_registration(folder, m, memory),
             'control': lambda: generate_control(folder, m),
@@ -1297,8 +1308,10 @@ def compile_collection(directory, toolchain, compiler, profile, machines, defini
     require(profiling or not sweep, 'A control sweep needs a profiling build')
     directory = Path(directory)
     for m in machines:
-        if m.display != 'stock':
+        if own_artwork(m):
             validate_panel(m)
+        if envelope_view(m):
+            validate_panel(envelope_view(m))
     check_sources(machines)
     check_l2_services(selected_services(profile, machines))
     tools = tool_paths(toolchain)
@@ -1721,7 +1734,8 @@ def sdk_unit_source(machines, defines, headers, services, version, chosen_source
                                         locks='drum_locks' in services, drumline='drumline' in services,
                                         extensions='extensions' in services,
                                         monitor=input_features and 'input_monitor' in services, aux_menu=overlay,
-                                        checkpoint='checkpoint' in services))
+                                        checkpoint='checkpoint' in services,
+                                        stock_voices='stock_voices' in services))
         if step == 'l2_loader' and l2_loader.WIDE_SERVICE in services:
             return 'cxx', TEMPLATES + 'l2_loader.cpp', includes(), (*defines, L2_WIDE_DEFINE)
         if (ROOT / TEMPLATES / (step + '.cpp')).is_file():
@@ -2093,11 +2107,17 @@ def player_page_ids(prefix):
 def player_header_ids(identity):
     """The two-row header the SDK adds to a paged player's page: eight bar nodes, then sixteen texts."""
     return [f'{identity}_node_{i}' for i in range(8)] + [f'{identity}_text_{i}' for i in range(16)]
+def own_artwork(m):
+    """Whether a machine draws on artwork of its own (panel.svg.fragment), not on a
+    stock asset it names (resources.display.artwork) or a stock page."""
+    return m.display != 'stock' and 'artwork' not in m.definition['resources'].get('display', {})
 
 
 def display_ids(prefix, display):
     """Artwork IDs of a display: its nodes (the first are the mutable paths), its
-    text slots, then its palette entries."""
+    text slots, then its palette entries. Stock artwork names its own."""
+    if 'artwork' in display:
+        return list(display['artwork']['ids'])
     return ([f'{prefix}_node_{i}' for i in range(display['nodes'])] +
             [f'{prefix}_text_{i}' for i in range(display['texts'])] +
             [f'{prefix}_palette_{i}' for i in range(display['palette'])])
@@ -2218,8 +2238,9 @@ def check_rgba(by_id, prefix, display):
                         'RGBA paint starts visible, its opacity above 0: ' + name)
 
 
-def check_outlines(by_id, prefix, display):
-    """Drawing paths are the first nodes: exactly M, (points - 1) L and Z; filled paths must enclose area."""
+def check_outlines(by_id, prefix, display, open_lines=False):
+    """Drawing paths are the first nodes: exactly M, (points - 1) L and Z; filled paths must enclose area.
+    An M2 page's (open_lines) may instead be open, M and (points - 1) L, stroked only, as stock draws a line."""
     if extended_display(display):
         return check_extended_outlines(by_id, prefix, display)
     points = display['points']
@@ -2227,7 +2248,9 @@ def check_outlines(by_id, prefix, display):
         node = by_id.get(name)
         commands = re.findall(r'[A-Za-z]', node.get('d', '')) if node is not None else []
         coordinates = re.findall(NUMBER, node.get('d', '')) if node is not None else []
-        require(node is not None and node.tag == 'path' and commands == ['M'] + ['L'] * (points - 1) + ['Z'] and
+        shape = ['M'] + ['L'] * (points - 1)
+        opened = open_lines and node is not None and commands == shape and node.get('fill') == 'none'
+        require(node is not None and node.tag == 'path' and (commands == shape + ['Z'] or opened) and
                 len(coordinates) == 2 * points,
                 'Mutable outline must contain exactly M, %d L and Z: %s' % (points - 1, name))
         # The stock parser merges repeated points, leaving fewer than the frame
@@ -2236,7 +2259,7 @@ def check_outlines(by_id, prefix, display):
         pairs = [(round(float(x) * 1024), round(float(y) * 1024)) for x, y in zip(coordinates[::2], coordinates[1::2])]
         require(len(set(pairs)) == points,
                 'Mutable outline repeats a point; the device merges repeated points, so keep each distinct: ' + name)
-        if node.get('fill') != 'none':
+        if node.get('fill') != 'none' and not opened:
             require(re.fullmatch(r'#[0-9A-Fa-f]{6}', node.get('fill', '')),
                     'Filled mutable paths need an explicit #RRGGBB fill: ' + name)
             area = sum(x * pairs[(i + 1) % points][1] - pairs[(i + 1) % points][0] * y
@@ -2244,14 +2267,14 @@ def check_outlines(by_id, prefix, display):
             require(area != 0, 'Filled mutable paths must enclose area: ' + name)
 
 
-def check_bindings(by_id, prefix, display):
+def check_bindings(by_id, prefix, display, open_lines=False):
     """The display's nodes, text slots and outlines in the artwork; returns its palette IDs.
     Every frame sets a bound element's whole transform, so the authored one is a
     plain translation or none: the pose before the first frame."""
     ids = display_ids(prefix, display)
     count = display['nodes'] + display['texts']
     bound, texts, palette = ids[:display['nodes']], ids[display['nodes']:count], ids[count:]
-    check_outlines(by_id, prefix, display)
+    check_outlines(by_id, prefix, display, open_lines)
     check_glyphs(by_id, prefix, display)
     if display.get('rgba'):
         check_rgba(by_id, prefix, display)
@@ -2287,9 +2310,10 @@ def check_palette(by_id, palette):
 def validate_panel(m, fragment=None):
     """The authored SVG subset plus the display contract's required node bindings."""
     check_variant = fragment is None and getattr(m, 'grayscale', None)
-    fragment = read(m.root / 'panel.svg.fragment') if fragment is None else fragment
-    require(len(fragment) <= ARTWORK_LIMIT, f'Artwork over {ARTWORK_LIMIT // 1024} KiB: ' + m.source('panel.svg.fragment'))
-    nodes = list(panel_root(fragment, m.source('panel.svg.fragment')).iter())
+    name = getattr(m, 'fragment', 'panel.svg.fragment')   # an EnvelopeView's is envelope.svg.fragment
+    fragment = read(m.root / name) if fragment is None else fragment
+    require(len(fragment) <= ARTWORK_LIMIT, f'Artwork over {ARTWORK_LIMIT // 1024} KiB: ' + m.source(name))
+    nodes = list(panel_root(fragment, m.source(name)).iter())
     ids = [node.get('id') for node in nodes if node.get('id')]
     require(len(ids) == len(set(ids)), 'Duplicate authored SVG ID')
     by_id = {node.get('id'): node for node in nodes if node.get('id')}
@@ -2316,7 +2340,13 @@ def validate_panel(m, fragment=None):
         require(line is not None and line.tag == 'text' and re.fullmatch(translate, line.get('transform', '')),
                 'Player page line must be a text node with transform="matrix(1 0 0 1 x y)"')
     else:
-        check_palette(by_id, check_bindings(by_id, m.prefix, m.definition['resources']['display']))
+        check_palette(by_id, check_bindings(by_id, m.prefix, m.definition['resources']['display'],
+                                           open_lines=getattr(m, 'fragment', None) == 'envelope.svg.fragment'))
+    # A node that borrows a stock outline at run time is a path leaf, whose authored
+    # commands stand in until (or unless) the stock asset is loaded.
+    for entry in m.definition['resources'].get('display', {}).get('borrow', ()):
+        node = by_id.get(f'{m.prefix}_node_{entry["node"]}')
+        require(node is not None and node.tag == 'path', f'A node that borrows an outline is a path: {m.prefix}_node_{entry["node"]}')
     validate_nodes(nodes)
     if check_variant:
         from .graphics import validate_grayscale
@@ -2362,10 +2392,15 @@ def prepare_assets(catalog, profile, machines):
     outputs = {'content/op1_factory.json': extend_catalog(catalog, profile, machines)}
     owners = {}  # every file a machine or extension adds, by who adds it
     for m in machines:
-        if m.display != 'stock':
+        # Stock artwork is the device's own file; only a machine's own is installed.
+        if own_artwork(m):
             outputs[f'content/display/{m.native_name}.svg'] = screen.compose(
                 page_artwork(m), full_canvas=bool(m.definition['resources'].get('display', {}).get('fullCanvas')),
                 kit=m.kind == 'drum')
+        # A stock-voice synth's own M2 page; outlines it borrows come from the device's assets.
+        if envelope_view(m):
+            view = envelope_view(m)
+            outputs[f'content/display/{view.native_name}.svg'] = screen.compose(validate_panel(view))
         for path, preset in preset_files(m).items():
             outputs[path] = (json.dumps(preset, indent=2) + '\n').encode('utf-8')
         # A sample engine's own samples (SDK 1.10), installed as they are.

@@ -146,7 +146,8 @@ def machine_entry(m, profile, sources, output, preview_cxx):
         entry['presets'] = presets
     if m.icon:
         entry['icon'] = m.icon
-    if m.display != 'stock':
+    # Stock artwork (SDK 1.43) is the device's own file: the builder installs none.
+    if native.own_artwork(m):
         entry['artwork'] = native.page_artwork(m).decode('utf-8')
         if m.grayscale:
             entry['grayscaleArtwork'] = read(m.root / m.grayscale).decode('utf-8')
@@ -162,6 +163,9 @@ def machine_entry(m, profile, sources, output, preview_cxx):
         entry['preview'] = dict(wasm=base64.b64encode(wasm).decode('ascii'), sha256=sha(wasm),
                                 graphics=preview.graphics_metadata(m),
                                 defaults=[round(p['default'] * 0x7fffffff) for p in m.definition['parameters']])
+        # Stock artwork: the preview draws a stand-in holding its bound IDs (builder/app.mjs).
+        if not native.own_artwork(m):
+            entry['preview']['artwork'] = preview.panel_fragment(m).decode('utf-8')
         # A synth's Shift row (SDK 1.13): the eight words its preview renders after the controls.
         if synth_shift(m.definition):
             entry['preview']['shift'] = shift_words(m.definition)

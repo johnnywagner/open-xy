@@ -23,6 +23,25 @@ struct SynthShift {
 // slot's choice count (2..255; 0 for other slots and larger enums): each
 // detent moves one choice. The table holds the selected machines' rows, copied
 // from their records at startup (machine_tables.cpp).
+// A synth's press toggles, press steps and stock drumline voices (SDK 1.43): kept
+// apart from its controls row, which points here only when it has any, so a row
+// without them costs one word.
+struct SynthExtras {
+    // Bit s: slot s is a toggle: a press flips it through stock's set and the
+    // position's turns keep their own slot, its title showing while on.
+    u8 toggles;
+    // A press step: pressing the encoder of position s, an enum's own position,
+    // moves that many choices on through stock's editor (locks included),
+    // wrapping from the last choices to the first; 0 for none.
+    u8 press_steps[parameter_slots];
+    // Its voices are stock drumline's (resources.stockVoice "drumline"), and its
+    // own M2 page (resources.envelopeDisplay), null without one
+    // (stock_drumline.cpp): the page's registration, which startup calls after
+    // every other screen's, and the page while that screen is ready, else 0.
+    bool stock_drumline;
+    int (*envelope_register)();
+    u32 (*envelope_page)();
+};
 struct SynthControls {
     const char* id;  // absolute symbol: the engine or effect ID, supplied at link time
     int (*ready)();
@@ -45,8 +64,16 @@ struct SynthControls {
     u8 stock_shift[4];
     // A synth's Shift row, or null (SDK 1.13).
     const SynthShift* synth_shift;
+    // Its press toggles, press steps and stock drumline voices (SDK 1.43), or null.
+    const SynthExtras* extras;
+    const SynthExtras& more() const;
     u32 engine() const { return static_cast<u32>(reinterpret_cast<__UINTPTR_TYPE__>(id)); }
 };
+// A row's extras, all zero for a row without any.
+inline const SynthExtras& SynthControls::more() const {
+    static const SynthExtras none = {};
+    return extras ? *extras : none;
+}
 // The stock sampler page's own turns a stockShift entry names: the page's
 // encoder e (0..3) unshifted is 1 + e (start, loop start, loop end, end), with
 // Shift 5 + e (direction, tune, crossfade, gain). A window moves a pair of

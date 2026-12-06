@@ -379,6 +379,24 @@ every parameter's value (`slots`), so a [header value](display.md#frame)
 can format whichever is shown while dials follow their own parameters.
 Browser previews show the parameter last edited at each position.
 
+An alternate can instead be a press toggle (SDK 1.43): `"toggle": true` on a
+two-choice enum, last in the parameters, with at most one per position. Pressing
+the encoder flips its value; turns keep editing the position's own parameter,
+and the position shows the toggle's label as its title while it is on. It
+reaches `render` and is saved with presets and projects like any parameter, but
+no turn edits it, so a step can't lock it, and neither scramble nor the LFOs
+touch it.
+
+A position's own enum may instead step on a press (SDK 1.43): `"pressStep": n`
+on one of a synth's first four parameters, an enum whose position has no
+alternate. Pressing the encoder moves it `n` choices on, through stock's editor
+as turns are (so a held step locks it), and from its last group of `n` choices
+back to the first, as stock Wavetable's first encoder steps through its banks.
+Each press is recorded as an edit of that encoder's parameter
+([the last control touched](display.md#the-last-control-touched)), so a display
+reacts to it as to a turn.
+A model enum with several choices per model steps a whole model a press.
+
 A send effect's parameters after the first four are alternates on its send
 page in the same way. Each may name its position with `"control": 0..3`;
 without one, parameter `i` alternates on position `i - 4`. A press cycles the
@@ -475,6 +493,7 @@ A synth declares:
 | `trackStage` | Optional (SDK 1.24): the [track stage](#track-stage)'s `stateBytes`, `stateAlignment` and `tailFrames`, and from SDK 1.27 an optional `audio` |
 | `deviceIdentity` | Optional integer 0/1 (SDK 1.30, the key itself, even as 0): read the [device identity](#device-identity); any kind may declare it |
 | `romFloat` | Optional integer 0/1 (SDK 1.34, the key itself, even as 0): the machine's own single-precision float add, subtract, multiply, divide and integer conversions, and four maths functions, run in the chip's [boot ROM](#rom-float); any kind may declare it |
+| `stockVoice` | Optional (SDK 1.43): a stock engine whose voices the synth runs inside its own; see [stock voices](#stock-voices) |
 
 The SDK never runs constructors or destructors for `Voice`, `Shared` or
 `DisplayState`: their storage starts zeroed and the callbacks set it up.
@@ -1467,6 +1486,54 @@ kit declaring an older version. Keep a fallback for when it is not called or
 Kits use the same fixed shared-state and voice-pool rules as synths. Their
 code and state are linked once per machine, shared across tracks; voices
 still require independent state. Machine code and model data need no file loading when notes or patterns change.
+
+## Stock voices
+
+A synth declaring `"stockVoice": "drumline"` (SDK 1.43) can run stock drumline
+voices inside its own, through
+[stock_drumline.hpp](../sdk/include/opxy/stock_drumline.hpp). The machine owns
+each `opxy::stock_drumline::Voice` in its `Voice` and the whole sound; the user's own
+firmware renders it. No stock code or data is part of the machine or the SDK:
+the SDK calls drumline at addresses pinned to the authenticated stock OS
+([firmware ABI](abi-1.2.1.md#stock-voices)).
+
+```cpp
+void construct(Voice&);                  // in initialize
+void start(Voice&, const Patch&);        // in start
+void render(Voice&, const Patch&, i32* output, const i32* parameters, const u32* increments);
+```
+
+`Patch` selects one of the eleven stock models (`opxy::stock_drumline::models`, in
+stock order: kick, snare, hihat, shaker, clap, congas, fm, fm slap, pitch,
+tambourine, resonator), stock's per-hit `random` amount (`keep_pitch` keeps it
+off the first control), and the model's four
+controls, each Q31 0..max and clamped by stock to the model's range. The first
+control is the model's pitch (shaker, clap and tambourine: its colour), the
+second its length; the last two are the model's own, such as a kick's punch
+and tone. Every key plays the same patch: pitch follows the note through the
+synth's own pitch increments, with C4 at the model's own tuning, so transpose
+and modulation apply as for any synth. The envelope page's four knobs play as
+loop, attack, gate and length instead of stock's amp envelope: loop (one-shot,
+loop and sync on the page, ten detents a step) re-hits a held note each time it
+falls to about -30 dB, so length sets the rate, or, for sync, after the tempo
+division nearest that time, or under 1/64 the played key's pitch, its longest
+octave under 1/64 and an octave up for each octave shorter that time is
+(`opxy::stock_drumline::tempo_synced`); attack and length are drumline's own (length 50 is
+nominal); and gate fades the hit once the key goes up, so at 0 a hit plays out as
+a one-shot (gate turned to 0 mid-release holds the level reached). A note ends
+when its hit has died away or faded. The machine declares
+[`releaseCallback`](synth-release.md) and calls `opxy::stock_drumline::note_off` from
+`release`, and calls
+`opxy::stock_drumline::end` from `destroy`, so a note whose voice is taken ends in
+stock's slot too.
+Output is mono, and the SDK gives the
+synth drumline's own engine level in stock's mix, so it plays as loud as stock
+drumline at the same track volume. Stock's filter, pan and mixing follow, as
+for any synth.
+
+Host builds have no firmware: there a voice renders silence, so machine tests,
+the browser preview and the CPU estimate cover the machine's own code only.
+Judge sound and CPU on the device.
 
 ### Stock Drumline's second page
 

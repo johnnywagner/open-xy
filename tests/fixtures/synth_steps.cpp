@@ -55,15 +55,18 @@ extern "C" {
 // placeholder; slots 6 and 7 are unused. Engine 42 is paged: every position
 // cycles to its second-page slot 4..7, of which slot 6 is a placeholder.
 // Engine 43 has engine 41's alternates but is not ready (unselected in a kit).
+// Engine 44 toggles slot 4 on a press.
+static const opxy::platform::SynthExtras toggle_44 = {1 << 4, {}, false, nullptr, nullptr};
 static const opxy::platform::SynthControls sdk_synth_controls_rows[] = {
     {reinterpret_cast<const char*>(40), ready, {0, 1, 2, 3, 4, 5, 6, 7}, 0x2, {3, 0, 17, 0, 0, 0, 0, 0}, format, false, false},
     {reinterpret_cast<const char*>(8), ready, {0, 1, 2, 3, 4, 5, 6, 7}, 0xd, {0, 4, 0, 0, 0, 0, 0, 0}, format, true, false},
     {reinterpret_cast<const char*>(41), ready, {4, 5, 2, 3, 0, 1, 6, 7}, 0, {0, 0, 0, 0, 0, 0, 0, 0}, format, false, false, 0, 0x20},
     {reinterpret_cast<const char*>(42), ready, {4, 5, 6, 7, 0, 1, 2, 3}, 0, {0, 0, 0, 0, 0, 0, 0, 0}, format, false, true, 0, 0x40},
     {reinterpret_cast<const char*>(43), unready, {4, 5, 2, 3, 0, 1, 6, 7}, 0, {0, 0, 0, 0, 0, 0, 0, 0}, format, false, false},
+    {reinterpret_cast<const char*>(44), ready, {0, 4, 2, 3, 1, 5, 6, 7}, 0, {0, 0, 0, 0, 2, 0, 0, 0}, format, false, false, 0, 0, 0, {0, 0, 0, 0}, nullptr, {0, 0, 0, 0}, nullptr, &toggle_44},
     {nullptr, nullptr, {0, 1, 2, 3, 4, 5, 6, 7}, 0, {0, 0, 0, 0, 0, 0, 0, 0}, nullptr, false, false}};
 const opxy::platform::SynthControls* sdk_synth_controls = sdk_synth_controls_rows;
-opxy::u32 sdk_synth_control_count = 5;
+opxy::u32 sdk_synth_control_count = 6;
 }
 
 opxy::platform::Address opxy::platform::host_stock_address(opxy::platform::Address address) {
@@ -117,6 +120,11 @@ int main() {
     require(writes[1].project == 0x86bd027c && writes[1].track == 3 && writes[1].index == 4 && writes[1].value == 0x1004,
             "Alternate not scrambled");
     engines[4] = 42;
+    // A press toggle keeps its value through a scramble, and its two values read back.
+    write_count = 0;
+    engines[5] = 44;
+    require(sdk_synth_scramble(0x86bd027c, 5, 13, 77) == 0x100 && write_count == 1, "A toggle was scrambled");
+    require(!toggle_on(0) && !toggle_on(kToggleOff) && toggle_on(kToggleOn), "Toggle values");
     write_count = 0;
     require(sdk_synth_scramble(0x86bd027c, 4, 13, 77) == 0x100 && write_count == 4, "Paged scramble writes");
     require(writes[0].index == 13 && writes[0].value == 77, "Paged stock write not passed through");

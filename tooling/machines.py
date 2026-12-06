@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 import re
 
-from .definitions import (AUDIO_SDK, AUDIO_SDK_KEYS, DEVICE_IDENTITY_SDK, PLAYER_BUTTONS_SDK, PLAYER_PROJECT_STATE_SDK, PLAYER_TIMED_STEP_SDK, PLAYER_LIFECYCLE_OPTIONS, PLAYER_LIFECYCLE_SDK, ROM_FLOAT_SDK, DRUM_KIT_CONTROLS, EXTENDED_SCREENS_SDK, EXTENDED_SDK, KIT_CONTROLS_SDK, SDK_1_25, extended_display, ROOT, SDK_1_2_TEXTS, SDK_1_6_TEXTS, SDK_1_7_NODES, STOCK_VOICES, control_choices, control_name, TRACK_INSTRUMENT_SDK, paged,
+from .definitions import (AUDIO_SDK, AUDIO_SDK_KEYS, DEVICE_IDENTITY_SDK, PLAYER_BUTTONS_SDK, PLAYER_PROJECT_STATE_SDK, PLAYER_TIMED_STEP_SDK, PLAYER_LIFECYCLE_OPTIONS, PLAYER_LIFECYCLE_SDK, ROM_FLOAT_SDK, DRUM_KIT_CONTROLS, EXTENDED_SCREENS_SDK, EXTENDED_SDK, KIT_CONTROLS_SDK, SDK_1_25, extended_display, ROOT, SDK_1_2_TEXTS, SDK_1_6_TEXTS, SDK_1_7_NODES, STOCK_VOICE_SDK, STOCK_VOICES, control_choices, control_name, TRACK_INSTRUMENT_SDK, paged,
                           shift_parameters, stock_name, synth_shift, validate_definition)
 from .contributors import validate_native_assembly
 from .formats import require
@@ -130,10 +130,14 @@ MACHINE_TITLE_SDK = (1, 32)
 # effect's enums through 00 to 99 as Prism's ratio does, and checks that its control names are
 # lower case and fit their column (docs/ux.md#controls). Machines declaring an earlier SDK build
 # as before.
-SDK_VERSION = (1, 43)
+SDK_VERSION = (1, 44)
 # The SDK version from which generated captions count 00 to 99. Machines targeting an
 # earlier one keep the captions they were published with.
 STOCK_COUNT_SDK = (1, 43)
+# 1.44 lets a synth run stock drumline's voices inside its own (resources.stockVoice), draw on
+# stock's drumline artwork by its own element IDs (display.artwork) and, with stock voices,
+# draw its own M2 page (resources.envelopeDisplay); and gives a synth's encoders press steps
+# ("pressStep") and press toggles ("toggle"). STOCK_VOICE_SDK in definitions.py.
 # The stock samplers a sample engine forks (machine.json `base`), by their stock pages:
 # the keyboard sampler's and the drum sampler's, the profile's sample_pages.
 SAMPLE_BASES = {'sampler': 2, 'drumSampler': 7}
@@ -231,6 +235,10 @@ class Machine:
     def contains(self, path):
         """Whether a path lies inside this machine's folder, where build output must never go."""
         return Path(os.path.abspath(path)).is_relative_to(self.root)
+
+
+# The files of a stock-voice synth's own M2 page (resources.envelopeDisplay).
+ENVELOPE_FILES = ('envelope.h', 'envelope.cpp', 'envelope.svg.fragment')
 
 
 def relative_path(value):
@@ -851,6 +859,18 @@ def machine_at(root, identity=None):
         require_sdk(version, (1, 7), 'An effect\'s shift row ("shift")')
     if synth_shift(definition):
         require_sdk(version, (1, 13), 'A synth\'s Shift row ("shift")')
+    if any(p.get('toggle') for p in definition['parameters']):
+        require_sdk(version, STOCK_VOICE_SDK, 'A press toggle ("toggle")')
+    if any(p.get('pressStep') for p in definition['parameters']):
+        require_sdk(version, STOCK_VOICE_SDK, 'A press step ("pressStep")')
+    if 'stockVoice' in definition['resources']:
+        require_sdk(version, STOCK_VOICE_SDK, 'A stock engine voice (stockVoice)')
+    if 'envelopeDisplay' in definition['resources']:
+        require_sdk(version, STOCK_VOICE_SDK, "A stock-voice synth's own M2 page (envelopeDisplay)")
+        require(all((root / name).is_file() for name in ENVELOPE_FILES),
+                'A synth with envelopeDisplay supplies ' + ', '.join(ENVELOPE_FILES))
+    if 'artwork' in definition['resources'].get('display', {}):
+        require_sdk(version, STOCK_VOICE_SDK, 'Stock display artwork (display.artwork)')
     if kind == 'synth' and definition['resources']['display']['texts'] > SDK_1_2_TEXTS:
         require_sdk(version, (1, 3), 'More than %d display text slots' % SDK_1_2_TEXTS)
     if 'display' in definition['resources'] and definition['resources']['display']['texts'] > SDK_1_6_TEXTS:

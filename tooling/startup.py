@@ -60,7 +60,8 @@ def calls(table, wrapper, service, linked):
     return declarations, text
 
 
-def render(control=False, aux=False, locks=False, drumline=False, extensions=False, monitor=False, aux_menu=False, checkpoint=False):
+def render(control=False, aux=False, locks=False, drumline=False, extensions=False, monitor=False, aux_menu=False, checkpoint=False,
+           stock_voices=False):
     """The startup and catalog glue (startup.cpp.in), which registers the selected machines
     from their records (machine_record.hpp) at run time: only the services a build links
     shape it, never its machines.
@@ -73,7 +74,10 @@ def render(control=False, aux=False, locks=False, drumline=False, extensions=Fal
     stock Drumline's second page). The shared hooks reach it through
     sdk_drumline_get, defined here: without the service it answers null; with it,
     the service's sdk_drumline_service, which the browser builder resolves to
-    kit_absent (null) when the selection leaves the extension out."""
+    kit_absent (null) when the selection leaves the extension out.
+    stock_voices: the build links stock drumline voices (stock_drumline.cpp), whose
+    synths' own M2 pages register last of all screens and are pages the compositor
+    draws as theirs; the browser builder resolves both calls to kit_absent (none)."""
     declarations, screens = [], []
     kept = 'u32 sdk_project_kept(void*) { return 0; }'
     load = []
@@ -120,7 +124,14 @@ def render(control=False, aux=False, locks=False, drumline=False, extensions=Fal
         declarations.append('const void* sdk_drumline_get() { return sdk_drumline_service(); }')
     else:
         declarations.append('const void* sdk_drumline_get() { return nullptr; }')
-    values = dict(DECLARATIONS='\n'.join(declarations), AUX_STARTUP='\n'.join(screens),
+    owned = ''
+    if stock_voices:
+        declarations += ['void sdk_stock_voice_startup() __asm__("sdk_stock_voice_startup");',
+                         'int sdk_stock_voice_page_owned(u32) __asm__("sdk_stock_voice_page_owned");']
+        # Last, after every numbered screen, so the page each takes is one no other holds.
+        screens.append('    sdk_stock_voice_startup();')
+        owned = '    if (const int m2 = sdk_stock_voice_page_owned(page)) return m2 == 1;\n'
+    values = dict(DECLARATIONS='\n'.join(declarations), AUX_STARTUP='\n'.join(screens), SCREEN_OWNED=owned,
                   ENGINE_SENTINEL=str(ENGINE_SENTINEL), PROJECT_KEPT=kept)
     source = (ROOT / TEMPLATE).read_text(encoding='utf-8')
     for key, text in values.items():
@@ -130,7 +141,8 @@ def render(control=False, aux=False, locks=False, drumline=False, extensions=Fal
     return source
 
 
-def generate(directory, control=False, aux=False, locks=False, drumline=False, extensions=False, monitor=False, aux_menu=False, checkpoint=False):
+def generate(directory, control=False, aux=False, locks=False, drumline=False, extensions=False, monitor=False, aux_menu=False, checkpoint=False,
+             stock_voices=False):
     destination = Path(directory) / 'startup.cpp'
-    destination.write_text(render(control, aux, locks, drumline, extensions, monitor, aux_menu, checkpoint), encoding='utf-8', newline='\n')
+    destination.write_text(render(control, aux, locks, drumline, extensions, monitor, aux_menu, checkpoint, stock_voices), encoding='utf-8', newline='\n')
     return destination

@@ -31,6 +31,10 @@ enum Shade : u32 { active = 0, inactive = 1 };
 const i32 base_y = 206, top_y = 31;
 const i32 start_x = 106, end_x = 400, lean = 130;
 const i32 label_y = 196, label_gap = 12;
+// Gate's label follows its dot down the fall only as far as this baseline: its
+// descender (the g's, about 5 pixels) then clears the top of attack's and
+// length's labels (about 14 pixels above their baseline) by a few pixels.
+const i32 gate_label_lowest = label_y - 24;
 // About 9 pixels a letter at 20 px UniversNextPro-Light, to right-align length's label.
 const i32 letter = 9;
 // The borrowed glyphs keep the stock artwork's coordinates less 64 in x (their
@@ -105,11 +109,12 @@ inline void display(DisplayState& state, const Input& input, Frame& frame) {
     text(frame, synced ? sync_grey : sync_lit, hidden_x * unit, hidden_y * unit, unit, "sync");
 
     // Labels, which the SDK fades with their knobs: attack right of its marker,
-    // length left of its own, gate beside its dot, kept on screen.
+    // length left of its own, gate beside its dot but never down among them.
     text(frame, loop_label, hidden_x * unit, hidden_y * unit, unit, "");
     text(frame, attack_label, (ax / unit + label_gap) * unit, label_y * unit, unit, "attack");
     text(frame, length_label, (lx / unit - label_gap - 6 * letter) * unit, label_y * unit, unit, "length");
-    text(frame, gate_label, gate.x + 16 * unit, gate.y + 7 * unit, unit, "gate");
+    const i32 gate_y = gate.y + 7 * unit < gate_label_lowest * unit ? gate.y + 7 * unit : gate_label_lowest * unit;
+    text(frame, gate_label, gate.x + 16 * unit, gate_y, unit, "gate");
     for (u32 i = 0; i < 4; ++i) header(frame, i, "");
 }
 }}

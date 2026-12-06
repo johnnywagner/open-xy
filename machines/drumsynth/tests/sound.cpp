@@ -4,6 +4,7 @@
 // callback contract; listen on the device for sound.
 #include "../engine.cpp"
 #include "../display.cpp"
+#include "../envelope.cpp"
 #include <cstdio>
 #include <cstring>
 
@@ -302,6 +303,28 @@ int main() {
             same = same && frame.nodes[n].x == still.nodes[n].x && frame.nodes[n].y == still.nodes[n].y;
         check(same, "reduced motion keeps it still");
         input.reduced_motion = 0;
+    }
+    // The M2 page: gate's label follows its dot down the fall, but stops above the
+    // attack and length labels, its g's descender clear of them.
+    {
+        drumsynth::envelope::DisplayState env;
+        drumsynth::envelope::display_reset(env);
+        drumsynth::envelope::Frame page = {};
+        opxy::draw::Input m2 = {};
+        const opxy::i32 unit = opxy::draw::unit;
+        opxy::i32 lowest = 0, highest = 1 << 30;
+        for (opxy::i32 step = 0; step <= 16; ++step) {
+            m2.parameters[2] = step == 16 ? 0x7fffffff : step * 0x08000000;
+            drumsynth::envelope::display(env, m2, page);
+            const opxy::draw::Text& label = page.texts[drumsynth::envelope::gate_label];
+            const opxy::draw::Node& dot = page.nodes[drumsynth::envelope::dot_gate];
+            check(label.y <= (drumsynth::envelope::label_y - 24) * unit, "gate's label stays above attack and length");
+            check(label.y <= dot.y + 7 * unit, "gate's label never below its dot");
+            lowest = label.y > lowest ? label.y : lowest;
+            highest = label.y < highest ? label.y : highest;
+        }
+        check(lowest == (drumsynth::envelope::label_y - 24) * unit, "a low gate parks its label at the floor");
+        check(highest < lowest, "a high gate's label rises with its dot");
     }
     return failures ? 1 : 0;
 }

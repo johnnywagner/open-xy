@@ -1437,7 +1437,16 @@ the third word releases the voice's output: one smoothstep ramp from full level
 to silence (`release_level`), shorter as the word rises (`fade_step`, 10 ms at
 the top), after which the note ends. A release once begun goes on every block: the
 word turned to 0 mid-release holds the level the ramp reached, and the hit rings out
-from there. Stock's own gate (+28 sets `+0x140`; render
+from there. The OP-XY's output switches off about 0.2 s after everything it plays
+falls silent, and a hit stopped quickly leaves low end in the analog stage that
+this cut turns into a pop (stock drumline's gate pops the same way). So from the
+release's first block the binding adds a quiet hold to the voice: a tone at the
+Nyquist frequency (+level, -level: 22 kHz, no DC) at -80 dB (`release_hold_level`),
+fading in and out over 64 blocks (93 ms), and keeps the note open until 861 blocks
+(1.25 s) after the release began (`release_hold_blocks`). Only the latest gated
+release, counted across every drumline-voice track, holds; one a later release has
+overtaken fades its tone out from the level it reached and ends within 93 ms. A
+held key, or gate 0, never holds. Stock's own gate (+28 sets `+0x140`; render
 then multiplies by a level falling 5% a sample) has no length control. The first
 word picks the play mode by thirds of its range: one-shot below a third, a held
 note looping from a third (`looping`), and from two thirds (`tempo_synced`)

@@ -80,7 +80,8 @@ unsigned char* render_slot;
 const void* render_handle;
 
 // The note's life follows the hit rather than the words stock reads as its
-// envelope: its amp envelope stays open while the hit sounds, then ends at once.
+// envelope: its amp envelope stays open while the hit sounds or the quiet hold
+// plays, then ends at once.
 // Only attack, decay and sustain (1..3) are this voice's to hold: when stock takes
 // the slot for another note (8d51ad04) it sets state 6, a short fade, and starts
 // the new note once that ends, so a fading or finished envelope is left alone.
@@ -160,6 +161,36 @@ __attribute__((noinline)) void release_block(Voice* voice, i32* output, i32 step
 }
 // Whether the gate's release has run out.
 inline bool released_out(const Voice* voice) { return voice->release == opxy::stock_drumline::released; }
+// Whether the quiet hold is still to play: the gate released the hit (its ramp has
+// begun) and the hold's blocks aren't through. A held key, or gate 0, never holds.
+// add_hold adds this block of it to `output`: full level between a linear fade in
+// over its first release_hold_fade blocks and out over its last. A hold that a later
+// gated release has overtaken (release_order) fades out from now, from the level it
+// has reached, so its tone doesn't step.
+inline bool holding(const Voice* voice) {
+    return voice->release > 0 && voice->hold < opxy::stock_drumline::release_hold_blocks;
+}
+// The count of gate releases begun, by every voice on every drumline-voice track: the
+// OP-XY's output stays on while any of them sounds, so only the latest one holds.
+u32 latest_release = 0;
+__attribute__((noinline)) void add_hold(Voice* voice, i32* output) {
+    if (voice->hold > 0 && voice->release_order != latest_release) {
+        const i32 in = voice->hold < opxy::stock_drumline::release_hold_fade ? voice->hold : opxy::stock_drumline::release_hold_fade;
+        const i32 out = opxy::stock_drumline::release_hold_blocks - in;
+        if (voice->hold < out) voice->hold = out;
+    }
+    const i32 fade = opxy::stock_drumline::release_hold_fade * static_cast<i32>(opxy::block_frames);
+    const i32 level = opxy::stock_drumline::release_hold_level;
+    const i32 start = voice->hold * static_cast<i32>(opxy::block_frames);
+    const i32 end = opxy::stock_drumline::release_hold_blocks * static_cast<i32>(opxy::block_frames);
+    for (u32 i = 0; i < opxy::block_frames; ++i) {
+        const i32 into = start + static_cast<i32>(i), left = end - into;
+        const i32 k = into < fade ? into : left < fade ? left : fade;
+        const i32 sample = static_cast<i32>((static_cast<u32>(level) * static_cast<u32>(k)) / static_cast<u32>(fade));
+        output[i] += i & 1 ? -sample : sample;
+    }
+    ++voice->hold;
+}
 
 // The eight-word patch block stock's render reads (docs/abi-1.2.1.md, "Stock voices"):
 // the model and play mode, the four controls, pan, random and unity gain.
@@ -542,6 +573,8 @@ void sdk_drumline_construct(Voice* voice) {
     voice->slot = nullptr;
     voice->handle = nullptr;
     voice->release = 0;
+    voice->hold = 0;
+    voice->release_order = 0;
     restart_tempo(voice);
     stock<void(Voice*)>(kConstruct)(voice);
 }
@@ -550,6 +583,8 @@ void sdk_drumline_start(Voice* voice, const Patch* patch) {
     if (!ready(voice)) return;
     voice->held = 1;
     voice->release = 0;
+    voice->hold = 0;
+    voice->release_order = 0;
     restart_tempo(voice);
     voice->words[kKeyWord] = kKey;
     voice->words[kLengthOffsetWord] = kCentre;
@@ -593,6 +628,19 @@ void sdk_drumline_render(Voice* voice, const Patch* patch, i32* output, const i3
     // A hit that has died away or faded out, with nothing to start another: stock has
     // nothing to add.
     if (!loop && (voice->words[kSoundingWord] == 0 || released_out(voice))) {
+        // A hit the gate released plays out the quiet hold (release_hold_blocks) before
+        // it falls silent, at full gain from the renderer unless stock is taking the
+        // slot, whose fade stays; the note stays open meanwhile.
+        if (holding(voice)) {
+            for (u32 i = 0; i < opxy::block_frames; ++i) output[i] = 0;
+            add_hold(voice, output);
+            if (!(render_slot && *reinterpret_cast<const i32*>(render_slot + kAmpState) >= kAmpTaken)) {
+                u32* gain = reinterpret_cast<u32*>(kGain);
+                for (u32 i = 0; i < opxy::block_frames; ++i) gain[i] = kFullGain;
+            }
+            keep_note(true);
+            return;
+        }
         for (u32 i = 0; i < opxy::block_frames; ++i) output[i] = 0;
         keep_note(false);
         return;
@@ -670,15 +718,18 @@ void sdk_drumline_render(Voice* voice, const Patch* patch, i32* output, const i3
     if (taken)
         for (u32 i = 0; i < opxy::block_frames; ++i) gain[i] = stock_gain[i];
     // Once the key is up, gate releases the hit from wherever it is: a ramp from full
-    // level to silence, as long as gate sets, after which the note ends.
+    // level to silence, as long as gate sets, under the quiet hold (add_hold), which
+    // keeps the note open after it.
     // The length word isn't moved: stock reads it as a squared offset, so changing it
     // barely shortens a hit until the top of its range, and a jump in it can step.
     const i32 step = voice->held ? 0 : opxy::stock_drumline::fade_step(parameters[kGate]);
+    if (step > 0 && voice->release == 0) voice->release_order = ++latest_release;
     // A release once begun is applied every block, whatever gate does next: gate turned
     // to 0 mid-release (or so low its step rounds to 0) holds the hit at the level
     // the ramp has reached instead of jumping back to full.
     if (step > 0 || voice->release > 0) release_block(voice, output, step);
-    keep_note(loop || (voice->words[kSoundingWord] != 0 && !released_out(voice)));
+    if (holding(voice)) add_hold(voice, output);
+    keep_note(loop || (voice->words[kSoundingWord] != 0 && !released_out(voice)) || holding(voice));
 }
 }
 

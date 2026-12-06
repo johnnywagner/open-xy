@@ -24,6 +24,8 @@ struct Voice {
     void* slot;
     const void* handle;
     i32 release;
+    i32 hold;  // blocks of the quiet hold played since key-up (release_hold_blocks)
+    u32 release_order;  // which gate release this was (the binding's count of them)
     // Synced loop. Times are samples, Q8, wrapping (`clock` at the end of the last
     // block, `struck` when the hit now sounding began to be heard);
     // the hit's peak level and its level at the end of the last block (log2, Q8);
@@ -196,6 +198,21 @@ inline i32 release_level(i32 p) {
     const i32 rest = q31::multiply(released - p, released - p);
     return rest + 2 * q31::multiply(p, rest);
 }
+// The quiet hold. A loud hit stopped quickly leaves the OP-XY a pop: its output
+// switches off about 0.2 s after the sound falls silent and drops what the hit's low
+// end left there (stock drumline's gate pops the same way). So from the first block
+// of its release (key-up, or later if gate was 0 then) a gated note also plays a quiet
+// tone at the Nyquist frequency (+level, -level, every other sample: 22 kHz,
+// inaudible, no DC) and stays open until the tone ends, 1.25 s on, by when that is
+// gone. The tone fades in and out over release_hold_fade blocks: switched on or off
+// at once, the OP-XY's analog output clicks.
+// The OP-XY's output switches off only when everything it plays is silent, so only
+// the latest gated release needs to hold: one released before it fades its hold
+// out at once (the latest one's hold outlasts it), and a stack of notes keeps one
+// voice open, not all of them.
+const i32 release_hold_blocks = 861;    // 1.25 s from the release's first block
+const i32 release_hold_fade = 64;       // 93 ms (blocks; a power of two)
+const i32 release_hold_level = 214748;  // -80 dB (Q31) at the voice
 
 // One voice's sound, set at every start and render. The four controls are the
 // model's own (stock's per-model param 1..4: the first is its pitch or colour,

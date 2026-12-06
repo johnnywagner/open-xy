@@ -1521,7 +1521,11 @@ octave under 1/64 and an octave up for each octave shorter that time is
 (`opxy::stock_drumline::tempo_synced`); attack and length are drumline's own (length 50 is
 nominal); and gate fades the hit once the key goes up, so at 0 a hit plays out as
 a one-shot (gate turned to 0 mid-release holds the level reached). A note ends
-when its hit has died away or faded. The machine declares
+when its hit has died away or faded, except the device's latest gated release:
+to keep the OP-XY's output from popping as it switches off after silence, that
+note stays open 1.25 s from its release, under an inaudible 22 kHz tone at
+-80 dB, which recordings will show; an earlier release fades its tone out within
+93 ms ([ABI](abi-1.2.1.md#stock-voices)). The machine declares
 [`releaseCallback`](synth-release.md) and calls `opxy::stock_drumline::note_off` from
 `release`, and calls
 `opxy::stock_drumline::end` from `destroy`, so a note whose voice is taken ends in

@@ -244,13 +244,13 @@ DEVICE_IDENTITY_SDK = (1, 30)
 ROM_FLOAT_SDK = (1, 34)
 # Pad controls share 9 bits of stock's pad word +0x14; its sends take 6 more (drum_storage.hpp).
 PAD_CONTROL_FIELDS, PAD_CONTROL_BITS = 2, 9
-# SDK 1.43: a synth may run a stock engine's voices inside its own (stockVoice,
+# SDK 1.44: a synth may run a stock engine's voices inside its own (stockVoice,
 # opxy/stock_<engine>.hpp), whose binding the SDK links; draw on a stock display asset
 # by its own element IDs (display.artwork); and, running stock voices, draw its own M2
 # page (envelopeDisplay). Its encoders may also step an enum on a press (pressStep) or
 # flip a press toggle ("toggle"). A renumber changes this line, SDK_VERSION and its
-# history (tooling/machines.py) and the "1.43" text in the docs and tests.
-STOCK_VOICE_SDK = (1, 43)
+# history (tooling/machines.py) and the "1.44" text in the docs and tests.
+STOCK_VOICE_SDK = (1, 44)
 STOCK_VOICES_BOUND = ('drumline',)
 # A stock-voice synth's own M2 page (envelopeDisplay, envelope.cpp and
 # envelope.svg.fragment): a display like resources.display on artwork of its own,
@@ -482,7 +482,7 @@ def validate_definition(value, kind):
                             toggles == list(range(len(parameters) - len(toggles), len(parameters))) and
                             len({parameters[i]['control'] for i in toggles}) == len(toggles)),
             'A toggle belongs to a four-control synth, last in its parameters, one per position')
-    # A press step (SDK 1.43) moves its own position's enum: no alternate or toggle shares that press.
+    # A press step (SDK 1.44) moves its own position's enum: no alternate or toggle shares that press.
     stepped = [i for i, p in enumerate(parameters[:SYNTH_POSITIONS]) if isinstance(p, dict) and 'pressStep' in p]
     require(not stepped or (kind == 'synth' and 'press' not in value and
                             not any(isinstance(p, dict) and p.get('control') in stepped for p in parameters[SYNTH_POSITIONS:])),

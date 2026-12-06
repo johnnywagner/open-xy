@@ -48,7 +48,7 @@ drumline voices through the SDK's [stock voices](../../docs/api.md#stock-voices)
 and draws on stock's drumline artwork through
 [stock artwork](../../docs/display.md#stock-artwork).
 This repository holds no Teenage Engineering code, data or artwork, only the
-machine's own code and the stock element IDs it binds. It needs SDK 1.43. On the
+machine's own code and the stock element IDs it binds. It needs SDK 1.44. On the
 host (tests, preview, CPU estimate) the voices are silent; listen on the device.
 
 Drum Synth plays as many notes as stock allows any synth: 27 at once across all

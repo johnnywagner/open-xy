@@ -307,27 +307,37 @@ void press_position(const SynthControls* m, Track* t, u32 position) {
     t->slots[position] = static_cast<u8>(next);
 }
 
+// The slot a press step is moving, and its choice count: sdk_param_steps answers
+// that count for it while the press's edits run, so stock's encoder step moves
+// whole choices, though a turn moves the enum through 00 to 99; no index
+// between presses. GUI only.
+const u32 kNotPressing = 0xffffffffu;
+u32 pressing = kNotPressing, pressing_count = 0;
+
 // A press step: the position's enum moves press_steps choices on through stock's
-// editor (8d5ad5bc), so a held step locks it as a turn would. For a stepped
-// parameter stock's encoder step (8d5ad2e8) moves event[1] detents at speed 0
-// (event[2]), one choice each, clamped to the first and last; event[0] is the
-// continuous step, carried too in case a caller checks it. When the press leaves
-// its group of choices where it was (the editor stopped at the last), it wraps
-// to the first choice. The value is read as the page shows it (8d5ac9dc: a held
-// step's lock, else live or base) and as the editor stores it.
+// editor (8d5ad5bc), so a held step locks it as a turn would. Answered as
+// stepped (pressing), stock's encoder step (8d5ad2e8) moves event[1] detents at
+// speed 0 (event[2]), one choice each, clamped to the first and last, and
+// stores the choice's centre; event[0] is the continuous step, carried too in
+// case a caller checks it. When the press leaves its group of choices where it
+// was (the editor stopped at the last), it wraps to the first choice. The value
+// is read as the page shows it (8d5ac9dc: a held step's lock, else live or
+// base) and as the editor stores it.
 void press_step(const SynthControls* m, u32 track, u32 slot) {
-    const u32 count = m->steps[slot], step = m->more().press_steps[slot];
+    const u32 count = m->more().press_counts[slot], step = m->more().press_steps[slot];
     if (count < 2 || !step) return;
     const auto edit = stock<u32(u32, u32, u32, const opxy::i32*)>(0x8d5ad5bc);
     const opxy::i32 forward[3] = {static_cast<opxy::i32>(step), static_cast<opxy::i32>(step), 0},
                     back[3] = {-static_cast<opxy::i32>(count), -static_cast<opxy::i32>(count), 0};
     const u32 page = control_choice(shown_value(track, slot), count) / step,
               stored = control_choice(current_value(track, slot), count) / step;
+    pressing = slot;
+    pressing_count = count;
     edit(kProject, track, slot, forward);
-    if (control_choice(shown_value(track, slot), count) / step != page ||
-        control_choice(current_value(track, slot), count) / step != stored)
-        return;
-    edit(kProject, track, slot, back);
+    if (control_choice(shown_value(track, slot), count) / step == page &&
+        control_choice(current_value(track, slot), count) / step == stored)
+        edit(kProject, track, slot, back);
+    pressing = kNotPressing;
 }
 #else
 void press_position(const SynthControls* m, Track* t, u32 position) {
@@ -496,6 +506,11 @@ u32 sdk_param_steps(u32 track, u32 index, u32* scale) {
             *scale = 1;
             return opxy::stock_drumline::loop_choices;
         }
+    }
+    // A press step's edits: its enum's choices, one per detent.
+    if (index == pressing) {
+        *scale = 1;
+        return pressing_count;
     }
 #endif
     const SynthControls* m = index < opxy::parameter_slots ? editor(track) : nullptr;

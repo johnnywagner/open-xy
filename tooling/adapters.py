@@ -141,7 +141,7 @@ def generate_voice(directory, m, sweep=False, idle=False, memory=STANDARD):
                     '        static opxy::i32 shift_kept[kVoices][2];\n'
                     '        shift_words(parameters, controls + opxy::parameter_slots, shift_kept[slot - voices]);\n')
     # Method +40, the engine's level, scales its voices in stock's mix: stock's default
-    # for a synth, or for a synth running a stock engine's voices (SDK 1.43,
+    # for a synth, or for a synth running a stock engine's voices (SDK 1.44,
     # stock_drumline.cpp), that engine's level.
     engine = m.definition['resources'].get('stockVoice')
     if engine:
@@ -1125,7 +1125,7 @@ struct Machine {{
     // A drum kit's Shift cells and choices of the drum-kit controls, and its selected key (SDK 1.23).
     static const bool kit_controls = {'true' if kit_controls(m) & 3 else 'false'};
     static const bool selected_key = {'true' if selected_key(m) else 'false'};
-    // Stock artwork it names (SDK 1.43): stock's frame is kept, with only its bound nodes redrawn.
+    // Stock artwork it names (SDK 1.44): stock's frame is kept, with only its bound nodes redrawn.
     static const bool stock_artwork = {'true' if 'artwork' in display else 'false'};
     static const bool envelope = {'true' if envelope else 'false'};   // an M2 page: the track's words 8..11
     static const opxy::u32 borrow_count = {len(borrow)};
@@ -1279,20 +1279,22 @@ def toggle_slots(definition):
 
 
 def extras_fields(m):
-    """A synth's SynthExtras fields (SDK 1.43): its toggle bits, whether it runs stock drumline
-    voices and its eight press steps."""
+    """A synth's SynthExtras fields (SDK 1.44): its toggle bits, whether it runs stock drumline
+    voices, and its eight press steps with their choice counts."""
     synth = getattr(m, 'kind', 'synth') == 'synth'
     toggles = sum(1 << i for i in toggle_slots(m.definition)) if synth else 0
     drumline = synth and m.definition['resources'].get('stockVoice') == 'drumline'
     press_steps = [p.get('pressStep', 0) if synth and i < SYNTH_POSITIONS else 0
                    for i, p in enumerate(m.definition['parameters'])]
-    return toggles, drumline, press_steps + [0] * (8 - len(press_steps))
+    press_counts = [len(p['mapping']['labels']) if step else 0
+                    for step, p in zip(press_steps, m.definition['parameters'])]
+    return toggles, drumline, press_steps + [0] * (8 - len(press_steps)), press_counts + [0] * (8 - len(press_counts))
 
 
 def synth_extras(m):
     """Whether a synth's controls row points at a SynthExtras: it has press toggles, press steps or
     stock drumline voices. A build with one compiles its SDK units with OPXY_SYNTH_EXTRAS (native.py)."""
-    toggles, drumline, press_steps = extras_fields(m)
+    toggles, drumline, press_steps, _ = extras_fields(m)
     return bool(toggles or drumline or any(press_steps))
 
 
@@ -1405,9 +1407,9 @@ def synth_control_row(m):
         # Shift gives these encoders to the stock sampler page (drum_controls_stock.cpp).
         codes = ', '.join(map(str, stock_shift_codes(m.definition)))
         extra = f', 0, {{1, 1, 1, 1}}, nullptr, {{{codes}}}'
-    # Toggles, press steps and stock drumline voices with an own M2 page (SDK 1.43): a
+    # Toggles, press steps and stock drumline voices with an own M2 page (SDK 1.44): a
     # SynthExtras the row points at, after the fields before it; null without any.
-    toggles, drumline, press_steps = extras_fields(m)
+    toggles, drumline, press_steps, press_counts = extras_fields(m)
     if synth_extras(m):
         # The fields before it, as far as the row has none: shift, its choices and titles,
         # stock_shift, synth_shift.
@@ -1419,7 +1421,8 @@ def synth_control_row(m):
                              f'opxy::u32 {m.prefix}_env_page() __asm__("{m.prefix}_env_page");']
             page = f'{m.prefix}_env_screen_register, {m.prefix}_env_page'
         declarations.append(f'static const opxy::platform::SynthExtras {m.prefix}_extras = '
-                            f"{{{toggles}, {{{', '.join(map(str, press_steps))}}}, {'true' if drumline else 'false'}, {page}}};")
+                            f"{{{toggles}, {{{', '.join(map(str, press_steps))}}}, {{{', '.join(map(str, press_counts))}}}, "
+                            f"{'true' if drumline else 'false'}, {page}}};")
         extra += f', &{m.prefix}_extras'
     return Row(tuple(declarations),
                f"{{{id_symbol}, {m.prefix}_ready, {{{', '.join(map(str, following))}}}, {continuous}, "

@@ -520,7 +520,7 @@ and source alongside the original; rebuilding is required after editing either.
 ## Stock artwork
 
 A synth can instead bind a stock display asset by its own element IDs (SDK
-1.43), so that its page draws the OP-XY's artwork without the machine shipping a
+1.44), so that its page draws the OP-XY's artwork without the machine shipping a
 copy:
 
 ```json

@@ -46,15 +46,6 @@ const i32 unit = opxy::draw::unit;
 
 inline void display_reset(DisplayState& state) { state = DisplayState(); }
 
-// A control's value as stock shows a whole amount: two digits, 00..99, no decimal.
-inline void amount(char* text, i32 value) {
-    const u32 n = ((static_cast<u32>(value < 0 ? 0 : value) >> 16) * 100) >> 15;
-    const u32 shown = n > 99 ? 99 : n;
-    text[0] = static_cast<char>('0' + shown / 10);
-    text[1] = static_cast<char>('0' + shown % 10);
-    text[2] = 0;
-}
-
 // 1 at the hit, falling to 0 after `length`.
 inline i32 fall(i32 since, i32 length) { return since >= length ? 0 : unit - since * unit / length; }
 // sin(radians_per_q10 * value), Q10, for a Q10 value.
@@ -184,7 +175,7 @@ inline void animate(DisplayState& state, Frame& frame, u32 model) {
 
 // Shows the selected model's drawing with stock's hit motion and stock's arrow
 // centred in knob 1's value box; while the model encoder turns, the model's name
-// beside the drawing for 2 s. Knobs 2 to 4 read 0..99.
+// beside the drawing for 2 s.
 inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
     using namespace opxy::draw;
     const u32 model = model_of(input.slots[0]);
@@ -240,11 +231,8 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     // The name at stock's place.
     if (state.name_age >= name_hold) text(frame, 0, hidden_x * unit, hidden_y * unit, unit, "");
     else text(frame, 0, 70 * unit, 120 * unit, unit, model_names[model]);
+    // Knobs 2 to 4 keep the value stock writes, 00..99 (the SDK's caption from
+    // 1.43), so no frame paints over it.
     header(frame, 0, " ");
-    for (u32 position = 1; position < 4; ++position) {
-        char caption[header_capacity];
-        amount(caption, input.parameters[position]);
-        header(frame, position, caption);
-    }
 }
 }

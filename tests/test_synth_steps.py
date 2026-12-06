@@ -82,6 +82,19 @@ class SynthSteps(unittest.TestCase):
         self.assertEqual(native.SYNTH_EXTRAS_DEFINE in native.sdk_defines([plain]), site)
         self.assertIn(native.SYNTH_EXTRAS_DEFINE, native.sdk_defines([plain, extras]))
 
+    def test_a_press_step_carries_its_choice_count(self):
+        # From SDK 1.43 an enum turns through 00 to 99 (no steps), so a press step keeps its
+        # choice count beside it: the hook answers it while a press moves whole choices.
+        definition = self.synth(enum('mode', 12, pressStep=4))
+        validate_definition(definition, 'synth')
+        machines = [SimpleNamespace(sdk=(1, 44), kind='synth', prefix='steps', identity=dict(engine=40),
+                                    definition=definition)]
+        with tempfile.TemporaryDirectory() as directory:
+            text = generate_synth_controls(directory, machines).read_text(encoding='utf-8')
+        self.assertRegex(text, r'\{steps_engine_id, steps_ready, \{[\d, ]+\}, \d+, \{0, 0, 0, 0, 0, 0, 0, 0\},')
+        self.assertIn('steps_extras = {0, {4, 0, 0, 0, 0, 0, 0, 0}, {12, 0, 0, 0, 0, 0, 0, 0}, false, '
+                      'nullptr, nullptr};', text)
+
     def test_hook_replaces_the_step_count_call(self):
         hooks = [p for p in config()['patches'] if p.get('symbol') == 'sdk_param_steps']
         self.assertEqual(len(hooks), 1)

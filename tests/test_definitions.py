@@ -272,7 +272,7 @@ class Definitions(unittest.TestCase):
                 control_label(label)
 
     def test_stock_voices_and_stock_artwork_are_declared_exactly(self):
-        """SDK 1.43: a synth names the stock engine whose voices it runs and the stock
+        """SDK 1.44: a synth names the stock engine whose voices it runs and the stock
         asset its screen binds by that asset's own IDs; each is linked or bound only then."""
         ids = ['model_a', 'model_b', 'overlay', 'bg']
         stocked = copy.deepcopy(self.engine)
@@ -328,10 +328,13 @@ class Definitions(unittest.TestCase):
         self.assertNotIn('stockVoice', service_users([probe]))
         self.assertIn('stockVoice', service_users([dataclasses.replace(probe, definition=stocked)]))
 
-    def test_stock_voices_and_stock_artwork_need_sdk_1_43(self):
+    def test_stock_voices_and_stock_artwork_need_sdk_1_44(self):
         stocked = copy.deepcopy(self.engine)
         stocked['resources']['stockVoice'] = 'drumline'
-        for sdk, display in (('1.42', None), ('1.43', 'drawing')):
+        # From SDK 1.43 control names are lower case.
+        for parameter in stocked['parameters']:
+            parameter['label'] = parameter['label'].lower()
+        for sdk, display in (('1.42', None), ('1.44', 'drawing')):
             with self.subTest(sdk=sdk), tempfile.TemporaryDirectory() as directory:
                 folder = Path(directory) / 'probesynth'
                 shutil.copytree(FOLDER / 'probesynth', folder)

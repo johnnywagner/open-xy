@@ -146,7 +146,7 @@ def machine_entry(m, profile, sources, output, preview_cxx):
         entry['presets'] = presets
     if m.icon:
         entry['icon'] = m.icon
-    # Stock artwork (SDK 1.43) is the device's own file: the builder installs none.
+    # Stock artwork (SDK 1.44) is the device's own file: the builder installs none.
     if native.own_artwork(m):
         entry['artwork'] = native.page_artwork(m).decode('utf-8')
         if m.grayscale:

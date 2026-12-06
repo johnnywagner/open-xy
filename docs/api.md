@@ -379,7 +379,7 @@ every parameter's value (`slots`), so a [header value](display.md#frame)
 can format whichever is shown while dials follow their own parameters.
 Browser previews show the parameter last edited at each position.
 
-An alternate can instead be a press toggle (SDK 1.43): `"toggle": true` on a
+An alternate can instead be a press toggle (SDK 1.44): `"toggle": true` on a
 two-choice enum, last in the parameters, with at most one per position. Pressing
 the encoder flips its value; turns keep editing the position's own parameter,
 and the position shows the toggle's label as its title while it is on. It
@@ -387,11 +387,13 @@ reaches `render` and is saved with presets and projects like any parameter, but
 no turn edits it, so a step can't lock it, and neither scramble nor the LFOs
 touch it.
 
-A position's own enum may instead step on a press (SDK 1.43): `"pressStep": n`
+A position's own enum may instead step on a press (SDK 1.44): `"pressStep": n`
 on one of a synth's first four parameters, an enum whose position has no
 alternate. Pressing the encoder moves it `n` choices on, through stock's editor
 as turns are (so a held step locks it), and from its last group of `n` choices
 back to the first, as stock Wavetable's first encoder steps through its banks.
+A press moves whole choices, while a turn still moves it through 00 to 99 as
+any enum from SDK 1.43.
 Each press is recorded as an edit of that encoder's parameter
 ([the last control touched](display.md#the-last-control-touched)), so a display
 reacts to it as to a turn.
@@ -493,7 +495,7 @@ A synth declares:
 | `trackStage` | Optional (SDK 1.24): the [track stage](#track-stage)'s `stateBytes`, `stateAlignment` and `tailFrames`, and from SDK 1.27 an optional `audio` |
 | `deviceIdentity` | Optional integer 0/1 (SDK 1.30, the key itself, even as 0): read the [device identity](#device-identity); any kind may declare it |
 | `romFloat` | Optional integer 0/1 (SDK 1.34, the key itself, even as 0): the machine's own single-precision float add, subtract, multiply, divide and integer conversions, and four maths functions, run in the chip's [boot ROM](#rom-float); any kind may declare it |
-| `stockVoice` | Optional (SDK 1.43): a stock engine whose voices the synth runs inside its own; see [stock voices](#stock-voices) |
+| `stockVoice` | Optional (SDK 1.44): a stock engine whose voices the synth runs inside its own; see [stock voices](#stock-voices) |
 
 The SDK never runs constructors or destructors for `Voice`, `Shared` or
 `DisplayState`: their storage starts zeroed and the callbacks set it up.
@@ -1489,7 +1491,7 @@ still require independent state. Machine code and model data need no file loadin
 
 ## Stock voices
 
-A synth declaring `"stockVoice": "drumline"` (SDK 1.43) can run stock drumline
+A synth declaring `"stockVoice": "drumline"` (SDK 1.44) can run stock drumline
 voices inside its own, through
 [stock_drumline.hpp](../sdk/include/opxy/stock_drumline.hpp). The machine owns
 each `opxy::stock_drumline::Voice` in its `Voice` and the whole sound; the user's own
@@ -2136,7 +2138,7 @@ names the stock file and asks for a rename. An extension's artwork file in
 | Field | Contract |
 | --- | --- |
 | `schema` | 1 |
-| `sdk` | The SDK version the machine targets, `"<major>.<minor>"`. This SDK is 1.43 and builds 1.0 to 1.43 machines (1.40 is unused: the numbering skips it). From 1.19, a synth whose voice pool exceeds 128 KiB keeps its voices on the [heap](#memory-and-limits) |
+| `sdk` | The SDK version the machine targets, `"<major>.<minor>"`. This SDK is 1.44 and builds 1.0 to 1.44 machines (1.40 is unused: the numbering skips it). From 1.19, a synth whose voice pool exceeds 128 KiB keeps its voices on the [heap](#memory-and-limits) |
 | `kind` | `synth`, `drum`, `sample`, `effect` or `player` |
 | `description` | Plain text of at most 160 characters, shown by the builder and preview |
 | `title` | Optional (SDK 1.32): the machine's name in the builder, 1 to 40 printable characters with no surrounding spaces, where it should differ from the name the OP-XY shows (`definition.json` `name`). The builder lists and searches it, and its details name what the OP-XY shows. Without it the builder shows `name` |

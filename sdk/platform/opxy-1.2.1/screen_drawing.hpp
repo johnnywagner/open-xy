@@ -63,7 +63,7 @@ binding::Frame display_frame;
 // The track's note-start counter: stock counts live and sequenced note starts
 // alike. A synth's, a sample engine's and, from SDK 1.21, a drum kit's serial,
 // which reads the played pad from its snapshot (sdk_drum_trigger).
-// A looping drumline voice (SDK 1.43) restarts its hit without a note start,
+// A looping drumline voice (SDK 1.44) restarts its hit without a note start,
 // posting each re-hit instead (screen.hpp loop_hit); on a screen that counts
 // them (stock artwork or an M2 page), a re-hit on this track strikes as a note
 // does, as stock Drumline's page re-triggers on it (8d530794).

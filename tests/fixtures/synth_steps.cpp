@@ -58,7 +58,7 @@ extern "C" {
 // cycles to its second-page slot 4..7, of which slot 6 is a placeholder.
 // Engine 43 has engine 41's alternates but is not ready (unselected in a kit).
 // Engine 44 toggles slot 4 on a press.
-static const opxy::platform::SynthExtras toggle_44 = {1 << 4, {}, false, nullptr, nullptr};
+static const opxy::platform::SynthExtras toggle_44 = {1 << 4, {}, {}, false, nullptr, nullptr};
 static const opxy::platform::SynthControls sdk_synth_controls_rows[] = {
     {reinterpret_cast<const char*>(40), ready, {0, 1, 2, 3, 4, 5, 6, 7}, 0x2, {3, 0, 17, 0, 0, 0, 0, 0}, format, false, false},
     {reinterpret_cast<const char*>(8), ready, {0, 1, 2, 3, 4, 5, 6, 7}, 0xd, {0, 4, 0, 0, 0, 0, 0, 0}, format, true, false},

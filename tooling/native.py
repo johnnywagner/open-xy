@@ -389,7 +389,7 @@ PLAYER_BUTTONS_DEFINE = '-DOPXY_PLAYER_BUTTONS=1'
 # those units as before.
 MODEL_EDIT_DEFINE = '-DOPXY_MODEL_EDIT=1'
 # Defined for every SDK unit of a build with a synth whose controls row has a SynthExtras
-# (adapters.synth_extras: press toggles, press steps or stock drumline voices, SDK 1.43), or a
+# (adapters.synth_extras: press toggles, press steps or stock drumline voices, SDK 1.44), or a
 # site that declares synth_extras: the shared synth controls, LFO labels and stock page lookups
 # for them (synth_controls.cpp, lfo.cpp, registration_stock.cpp.in). Every other build compiles
 # those units as before.
@@ -460,7 +460,7 @@ def finish_machine_object(data, m, step):
 
 
 def sdk_defines(machines):
-    """The SDK 1.25 and 1.43 defines a build's machines ask for, or its site declares (site_features): none for
+    """The SDK 1.25 and 1.44 defines a build's machines ask for, or its site declares (site_features): none for
     a build without a modelEdit kit or a synth with a SynthExtras (adapters.synth_extras)."""
     edit = (MODEL_EDIT_DEFINE,) if any(model_edit(m) for m in machines) or 'model_edit' in site_features() else ()
     extras = any(getattr(m, 'kind', None) == 'synth' and synth_extras(m) for m in machines) or 'synth_extras' in site_features()

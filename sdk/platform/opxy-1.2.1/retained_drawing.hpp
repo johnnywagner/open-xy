@@ -3,7 +3,7 @@
 namespace opxy {
 namespace screen {
 namespace {
-// open_lines (SDK 1.43: stock artwork and M2 pages) also accepts open paths in geometry().
+// open_lines (SDK 1.44: stock artwork and M2 pages) also accepts open paths in geometry().
 template <class Frame, bool open_lines = false> struct RetainedDrawing {
     enum {
         path_count = Frame::path_count,

@@ -23,7 +23,7 @@ struct SynthShift {
 // slot's choice count (2..255; 0 for other slots and larger enums): each
 // detent moves one choice. The table holds the selected machines' rows, copied
 // from their records at startup (machine_tables.cpp).
-// A synth's press toggles, press steps and stock drumline voices (SDK 1.43): kept
+// A synth's press toggles, press steps and stock drumline voices (SDK 1.44): kept
 // apart from its controls row, which points here only when it has any, so a row
 // without them costs one word.
 struct SynthExtras {
@@ -34,6 +34,9 @@ struct SynthExtras {
     // moves that many choices on through stock's editor (locks included),
     // wrapping from the last choices to the first; 0 for none.
     u8 press_steps[parameter_slots];
+    // Its choice count, which a press moves through a choice per detent, though
+    // a turn moves the enum through 00 to 99; 0 without a press step.
+    u8 press_counts[parameter_slots];
     // Its voices are stock drumline's (resources.stockVoice "drumline"), and its
     // own M2 page (resources.envelopeDisplay), null without one
     // (stock_drumline.cpp): the page's registration, which startup calls after
@@ -64,7 +67,7 @@ struct SynthControls {
     u8 stock_shift[4];
     // A synth's Shift row, or null (SDK 1.13).
     const SynthShift* synth_shift;
-    // Its press toggles, press steps and stock drumline voices (SDK 1.43), or null.
+    // Its press toggles, press steps and stock drumline voices (SDK 1.44), or null.
     const SynthExtras* extras;
     const SynthExtras& more() const;
     u32 engine() const { return static_cast<u32>(reinterpret_cast<__UINTPTR_TYPE__>(id)); }

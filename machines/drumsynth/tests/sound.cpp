@@ -208,22 +208,15 @@ int main() {
     const opxy::draw::Node& arrow = frame.nodes[drumsynth::arrow];
     check(arrow.x == 60 * opxy::draw::unit && arrow.y == -154 && arrow.scale == opxy::draw::unit, "the arrow centred in the box");
 
-    // Knobs 2 to 4 read whole amounts 00..99, as stock does.
+    // Knobs 2 to 4 keep stock's value text, which the SDK captions 00..99:
+    // the screen writes nothing over it, so nothing else shows between frames.
     const opxy::i32 values[4] = {choice(8), 0, 0x40000000, 0x7fffffff};
-    const char* expected[4] = {"", "00", "50", "99"};
     for (opxy::u32 i = 0; i < 4; ++i) input.parameters[i] = values[i];
     drumsynth::display(state, input, frame);
-    for (opxy::u32 i = 1; i < 4; ++i) check(std::strcmp(frame.header[i], expected[i]) == 0, "whole amounts in the value captions");
-    // A single digit keeps its leading zero, as stock's 00..09 do.
-    input.parameters[2] = 0x06666666;  // about 5%
-    drumsynth::display(state, input, frame);
-    check(std::strcmp(frame.header[2], "04") == 0, "single digits show a leading zero");
-
-    // Knob 2's value follows the same amount whichever way the press is set.
+    for (opxy::u32 i = 1; i < 4; ++i) check(frame.header[i][0] == 0, "knobs 2 to 4 keep stock's value");
     input.slots[4] = 0x60000000;
-    input.parameters[1] = 0x40000000;
     drumsynth::display(state, input, frame);
-    check(std::strcmp(frame.header[1], "50") == 0, "rnd+ptch shows the shared amount, with no mark");
+    check(frame.header[1][0] == 0, "rnd+ptch keeps it too");
     input.slots[4] = 0;
     input.parameters[1] = 0;
 

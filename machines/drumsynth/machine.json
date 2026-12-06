@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sdk": "1.43",
+  "sdk": "1.44",
   "kind": "synth",
   "description": "The OP-XY's drumline drum models, played chromatically like any synth",
   "presetDefaults": {

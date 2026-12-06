@@ -1460,6 +1460,10 @@ own loop would: `+0x08` and `+0x40` below `0x040b7803`, and for the shaker
 stock's clock (from the block start render restarted at). A key's first hit plays
 to that level; later hits restart before it when their length is shorter, and
 carry the time on from their fall, so a changed sound never stops to measure.
+A time is kept per sound (`loop_sound`: model, the model's two own controls,
+attack and length) for the voice and in a table of recent sounds; with random
+above 0 the sound also takes random and the hit's draws at `0x50`..`0x5c`, so each
+randomized hit is its own sound and its time is kept for neither.
 Each gap is the tempo division nearest that time or, under 1/64, the played
 key's period (2^40 over the synth path's pitch increment, Q8 samples, so transpose
 and detune move it too) in its longest octave under 1/64, an octave up for each

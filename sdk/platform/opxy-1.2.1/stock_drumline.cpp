@@ -332,11 +332,13 @@ void restart_tempo(Voice* voice) {
 // Each repeat is timed from the last, as the free loop's are, and never earlier
 // than the end of the block just rendered; every gap between divisions is a whole
 // division.
-i32 tempo_rehit(Voice* voice, u32 bpm_x10, u32 sound, u32 family, u32 increment) {
+// `known_sound`: the sound is the same on every hit (random off), so its measured time is
+// looked up in, and kept to, the table of recent sounds.
+i32 tempo_rehit(Voice* voice, u32 bpm_x10, u32 sound, bool known_sound, u32 family, u32 increment) {
     if (sound != voice->sound) {
         voice->sound = sound;
         voice->exact = 0;
-        if (const u32 known = recall(sound)) {
+        if (const u32 known = known_sound ? recall(sound) : 0) {
             voice->measured = known;
             voice->exact = 1;
         }
@@ -397,7 +399,7 @@ i32 tempo_rehit(Voice* voice, u32 bpm_x10, u32 sound, u32 family, u32 increment)
         voice->natural = at ? at : 1;
         if (!(voice->exact && voice->natural + 16 >= last && voice->natural <= last + 16)) voice->measured = voice->natural;
         voice->exact = 1;
-        remember(sound, voice->measured);
+        if (known_sound) remember(sound, voice->measured);
     }
     u32 expected = voice->measured;
     // A sound not yet heard: until it reaches -30 dB, the time its fall projects.
@@ -688,10 +690,13 @@ void sdk_drumline_render(Voice* voice, const Patch* patch, i32* output, const i3
     tune_pitch(increments, saved, pitch, patch->tuning);
     stock_whole<void(Voice*, i32*, const i32*, const i32*), 0x11a06d28>()(voice, output, words, track);
     restore_pitch(pitch, saved);
-    // The sound's repeat time follows its model, controls, attack and length.
-    const u32 sound = words[0] ^ static_cast<u32>(words[3]) * 3 ^ static_cast<u32>(words[4]) * 5 ^
-                      static_cast<u32>(parameters[kAttack]) * 7 ^ static_cast<u32>(parameters[kLength]) * 11;
-    const i32 offset = bpm_x10 ? tempo_rehit(voice, bpm_x10, sound, patch->model, saved[opxy::block_frames - 1]) : -1;
+    // The sound's repeat time follows its model, controls, attack and length, and
+    // with random on this hit's own draws (loop_sound): a randomized hit's time is
+    // its own, kept neither for later hits nor in the table of known sounds.
+    const u32 sound = opxy::stock_drumline::loop_sound(words[0], words[3], words[4], parameters[kAttack], parameters[kLength],
+                                                       words[6], &voice->words[kPitchRandomWord]);
+    const i32 offset = bpm_x10 ? tempo_rehit(voice, bpm_x10, sound, words[6] <= 0, patch->model,
+                                             saved[opxy::block_frames - 1]) : -1;
     // Out of sync the hit's start is unknown to the synced clock: the next synced
     // block restarts it (kEntering).
     if (!bpm_x10) voice->natural = kEntering;

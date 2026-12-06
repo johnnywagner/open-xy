@@ -46,6 +46,21 @@ int main() {
           opxy::stock_drumline::nearest_division(100000, 0) == opxy::stock_drumline::tempo_divisions - 1, "nearest division");
     check(opxy::stock_drumline::nearest_division(450, 0) == 5 && opxy::stock_drumline::nearest_division(450, 5) == 4,
           "the last division holds just past a bound");
+    // A synced loop's repeat time is kept per sound. With random off, a hit's draws
+    // change nothing, so every hit is the same sound; with it on, each hit's draws
+    // make it a sound of its own, so a time random shortened or lengthened is never
+    // kept once random is off (the length stuck until turned again).
+    {
+        const opxy::u32 first[4] = {1, 2, 3, 4}, second[4] = {5, 6, 7, 8};
+        using opxy::stock_drumline::loop_sound;
+        check(loop_sound(9, 10, 11, 12, 13, 0, first) == loop_sound(9, 10, 11, 12, 13, 0, second), "random off: draws ignored");
+        check(loop_sound(9, 10, 11, 12, 13, 0x100000, first) != loop_sound(9, 10, 11, 12, 13, 0x100000, second),
+              "random on: each hit its own sound");
+        check(loop_sound(9, 10, 11, 12, 13, 0x100000, first) != loop_sound(9, 10, 11, 12, 13, 0, first) &&
+              loop_sound(9, 10, 11, 12, 13, 0x100000, first) != loop_sound(9, 10, 11, 12, 13, 0x200000, first),
+              "random's amount is part of the sound");
+        check(loop_sound(9, 10, 11, 12, 13, 0, first) != loop_sound(9, 10, 11, 12, 14, 0, first), "length is part of the sound");
+    }
     // Short repeats play the key's own pitch: its longest octave under 1/64
     // ("key"), an octave up for each octave shorter the knob's time is, the step
     // following the time alone, at least a block, holding near an edge. At 120 BPM

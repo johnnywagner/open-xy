@@ -177,6 +177,19 @@ inline u32 nearest_division_product(u32 product, u32 previous) {
     }
     return k;
 }
+// A synced loop's sound, for its repeat time: the model word, the model's two own
+// controls (patch words 3 and 4), attack and length. Random varies each hit's
+// controls by the draws `hit` (stock's per-hit words, one per control) scaled by
+// `random`, so with random on these count too and each hit is a sound of its own:
+// a time measured for one hit is never kept for the next, nor for the sound once
+// random is off again. With random off the draws change nothing and are left out.
+inline u32 loop_sound(u32 model_word, i32 control3, i32 control4, i32 attack, i32 length, i32 random, const u32* hit) {
+    u32 sound = model_word ^ static_cast<u32>(control3) * 3 ^ static_cast<u32>(control4) * 5 ^
+                static_cast<u32>(attack) * 7 ^ static_cast<u32>(length) * 11;
+    if (random > 0)
+        sound ^= static_cast<u32>(random) * 13 ^ hit[0] * 17 ^ hit[1] * 19 ^ hit[2] * 23 ^ hit[3] * 29 ^ 0x9e3779b9u;
+    return sound;
+}
 // The gate's release once the key is up: one smooth ramp from full level to silence,
 // whose length the gate word sets. fade_step is how far the ramp moves each sample
 // (Q31, a whole ramp being full scale): 0 releases nothing, so a hit rings out; it

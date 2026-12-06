@@ -304,27 +304,34 @@ int main() {
         check(same, "reduced motion keeps it still");
         input.reduced_motion = 0;
     }
-    // The M2 page: gate's label follows its dot down the fall, but stops above the
-    // attack and length labels, its g's descender clear of them.
+    // The M2 page: gate's label follows its dot down the fall until it is level with
+    // the attack and length labels, then stays put while the dot goes on down.
     {
         drumsynth::envelope::DisplayState env;
         drumsynth::envelope::display_reset(env);
         drumsynth::envelope::Frame page = {};
         opxy::draw::Input m2 = {};
-        const opxy::i32 unit = opxy::draw::unit;
-        opxy::i32 lowest = 0, highest = 1 << 30;
-        for (opxy::i32 step = 0; step <= 16; ++step) {
+        const opxy::i32 unit = opxy::draw::unit, level = drumsynth::envelope::label_y * unit;
+        opxy::i32 parked_x = 0;
+        bool followed = false, parked = false;
+        for (opxy::i32 step = 16; step >= 0; --step) {  // gate from the top down to 0
             m2.parameters[2] = step == 16 ? 0x7fffffff : step * 0x08000000;
             drumsynth::envelope::display(env, m2, page);
             const opxy::draw::Text& label = page.texts[drumsynth::envelope::gate_label];
             const opxy::draw::Node& dot = page.nodes[drumsynth::envelope::dot_gate];
-            check(label.y <= (drumsynth::envelope::label_y - 24) * unit, "gate's label stays above attack and length");
-            check(label.y <= dot.y + 7 * unit, "gate's label never below its dot");
-            lowest = label.y > lowest ? label.y : lowest;
-            highest = label.y < highest ? label.y : highest;
+            check(label.y <= level, "gate's label never below attack's and length's");
+            if (dot.y + 7 * unit <= level) {
+                check(label.y == dot.y + 7 * unit && label.x == dot.x + 16 * unit, "gate's label follows its dot");
+                followed = true;
+            } else {
+                check(label.y == level, "gate's label parks level with the others");
+                if (parked) check(label.x == parked_x, "a parked label doesn't slide right");
+                check(label.x <= dot.x + 16 * unit, "the dot goes on past the label");
+                parked_x = label.x;
+                parked = true;
+            }
         }
-        check(lowest == (drumsynth::envelope::label_y - 24) * unit, "a low gate parks its label at the floor");
-        check(highest < lowest, "a high gate's label rises with its dot");
+        check(followed && parked, "a sweep both follows and parks");
     }
     return failures ? 1 : 0;
 }

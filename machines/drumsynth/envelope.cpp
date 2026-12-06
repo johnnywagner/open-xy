@@ -31,10 +31,10 @@ enum Shade : u32 { active = 0, inactive = 1 };
 const i32 base_y = 206, top_y = 31;
 const i32 start_x = 106, end_x = 400, lean = 130;
 const i32 label_y = 196, label_gap = 12;
-// Gate's label follows its dot down the fall only as far as this baseline: its
-// descender (the g's, about 5 pixels) then clears the top of attack's and
-// length's labels (about 14 pixels above their baseline) by a few pixels.
-const i32 gate_label_lowest = label_y - 24;
+// Gate's label sits gate_label_drop pixels below its dot, and follows it down the
+// fall only until it is level with attack's and length's labels (their baseline);
+// from there the label stays put while the dot goes on down.
+const i32 gate_label_drop = 7, gate_label_lowest = label_y;
 // About 9 pixels a letter at 20 px UniversNextPro-Light, to right-align length's label.
 const i32 letter = 9;
 // The borrowed glyphs keep the stock artwork's coordinates less 64 in x (their
@@ -113,8 +113,14 @@ inline void display(DisplayState& state, const Input& input, Frame& frame) {
     text(frame, loop_label, hidden_x * unit, hidden_y * unit, unit, "");
     text(frame, attack_label, (ax / unit + label_gap) * unit, label_y * unit, unit, "attack");
     text(frame, length_label, (lx / unit - label_gap - 6 * letter) * unit, label_y * unit, unit, "length");
-    const i32 gate_y = gate.y + 7 * unit < gate_label_lowest * unit ? gate.y + 7 * unit : gate_label_lowest * unit;
-    text(frame, gate_label, gate.x + 16 * unit, gate_y, unit, "gate");
+    // Past the level, the label holds where the dot was as it got there: the fall's
+    // point at that height (pixels in the ratio, so the product stays in 32 bits).
+    Point at = {gate.x, gate.y + gate_label_drop * unit};
+    if (at.y > gate_label_lowest * unit) {
+        const i32 park = gate_label_lowest - gate_label_drop;
+        at = {stop.x + (end.x - stop.x) * (park - top_y) / (base_y - top_y), gate_label_lowest * unit};
+    }
+    text(frame, gate_label, at.x + 16 * unit, at.y, unit, "gate");
     for (u32 i = 0; i < 4; ++i) header(frame, i, "");
 }
 }}

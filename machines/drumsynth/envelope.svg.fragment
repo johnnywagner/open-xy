@@ -1,0 +1,28 @@
+<g id="drumsynth_env_panel">
+<rect x="0" y="0" width="480" height="220" fill="#000000"/>
+<line x1="106" y1="206" x2="400" y2="206" fill="none" stroke="#4B4B4B" stroke-width="1"/>
+<path id="drumsynth_env_node_4" d="M0 31 L0 206" fill="none" stroke="#4B4B4B" stroke-width="1"/>
+<path id="drumsynth_env_node_5" d="M0 31 L0 206" fill="none" stroke="#4B4B4B" stroke-width="1"/>
+<path id="drumsynth_env_node_0" d="M-10 -40 L10 40" fill="none" stroke="#AFAFAF" stroke-width="1.1"/>
+<path id="drumsynth_env_node_1" d="M-10 -40 L10 40" fill="none" stroke="#AFAFAF" stroke-width="1.1"/>
+<path id="drumsynth_env_node_2" d="M-10 -40 L10 40" fill="none" stroke="#AFAFAF" stroke-width="1.1"/>
+<path id="drumsynth_env_node_3" d="M-10 -40 L10 40" fill="none" stroke="#AFAFAF" stroke-width="1.1"/>
+<path id="drumsynth_env_node_6" d="M-11.5 0 L-10.5 0 L-9.5 0 L-8.5 0 L-7.5 0 L-6.5 0 L-5.5 0 L-4.5 0 L-3.5 0 L-2.5 0 L-1.5 0 L-0.5 0 L0.5 0 L1.5 0 L2.5 0 L3.5 0 L4.5 0 L5.5 0 L6.5 0 L7.5 0 L8.5 0 L9.5 0 L10.5 0 L11.5 0 Z" fill="#AFAFAF"/>
+<path id="drumsynth_env_node_7" d="M-11.5 0 L-10.5 0 L-9.5 0 L-8.5 0 L-7.5 0 L-6.5 0 L-5.5 0 L-4.5 0 L-3.5 0 L-2.5 0 L-1.5 0 L-0.5 0 L0.5 0 L1.5 0 L2.5 0 L3.5 0 L4.5 0 L5.5 0 L6.5 0 L7.5 0 L8.5 0 L9.5 0 L10.5 0 L11.5 0 Z" fill="#AFAFAF"/>
+<path id="drumsynth_env_node_8" d="M-11.5 0 L-10.5 0 L-9.5 0 L-8.5 0 L-7.5 0 L-6.5 0 L-5.5 0 L-4.5 0 L-3.5 0 L-2.5 0 L-1.5 0 L-0.5 0 L0.5 0 L1.5 0 L2.5 0 L3.5 0 L4.5 0 L5.5 0 L6.5 0 L7.5 0 L8.5 0 L9.5 0 L10.5 0 L11.5 0 Z" fill="#AFAFAF"/>
+<path id="drumsynth_env_node_9" d="M-11.5 0 L-10.5 0 L-9.5 0 L-8.5 0 L-7.5 0 L-6.5 0 L-5.5 0 L-4.5 0 L-3.5 0 L-2.5 0 L-1.5 0 L-0.5 0 L0.5 0 L1.5 0 L2.5 0 L3.5 0 L4.5 0 L5.5 0 L6.5 0 L7.5 0 L8.5 0 L9.5 0 L10.5 0 L11.5 0 Z" fill="#AFAFAF"/>
+<path id="drumsynth_env_node_10" d="M-11.5 0 L-10.5 0 L-9.5 0 L-8.5 0 L-7.5 0 L-6.5 0 L-5.5 0 L-4.5 0 L-3.5 0 L-2.5 0 L-1.5 0 L-0.5 0 L0.5 0 L1.5 0 L2.5 0 L3.5 0 L4.5 0 L5.5 0 L6.5 0 L7.5 0 L8.5 0 L9.5 0 L10.5 0 L11.5 0 Z" fill="#AFAFAF"/>
+<path id="drumsynth_env_node_11" d="M2.7 10 L3.9739 10 L5.2478 10 L6.5217 10 L7.7957 10 L9.0696 10 L10.3435 10 L11.6174 10 L12.8913 10 L14.1652 10 L15.4391 10 L16.713 10 L17.987 10 L19.2609 10 L20.5348 10 L21.8087 10 L23.0826 10 L24.3565 10 L25.6304 10 L26.9043 10 L28.1783 10 L29.4522 10 L30.7261 10 L32 10" fill="none" stroke="#CDCDCD" stroke-width="1"/>
+<path id="drumsynth_env_node_12" d="M2.7 10 L3.9739 10 L5.2478 10 L6.5217 10 L7.7957 10 L9.0696 10 L10.3435 10 L11.6174 10 L12.8913 10 L14.1652 10 L15.4391 10 L16.713 10 L17.987 10 L19.2609 10 L20.5348 10 L21.8087 10 L23.0826 10 L24.3565 10 L25.6304 10 L26.9043 10 L28.1783 10 L29.4522 10 L30.7261 10 L32 10" fill="none" stroke="#CDCDCD" stroke-width="1"/>
+<path id="drumsynth_env_node_13" d="M32.4 2.5 L32.4 3.1522 L32.4 3.8043 L32.4 4.4565 L32.4 5.1087 L32.4 5.7609 L32.4 6.413 L32.4 7.0652 L32.4 7.7174 L32.4 8.3696 L32.4 9.0217 L32.4 9.6739 L32.4 10.3261 L32.4 10.9783 L32.4 11.6304 L32.4 12.2826 L32.4 12.9348 L32.4 13.587 L32.4 14.2391 L32.4 14.8913 L32.4 15.5435 L32.4 16.1957 L32.4 16.8478 L32.4 17.5" fill="none" stroke="#CDCDCD" stroke-width="1"/>
+<path id="drumsynth_env_node_14" d="M2.7 10 L3.9739 10 L5.2478 10 L6.5217 10 L7.7957 10 L9.0696 10 L10.3435 10 L11.6174 10 L12.8913 10 L14.1652 10 L15.4391 10 L16.713 10 L17.987 10 L19.2609 10 L20.5348 10 L21.8087 10 L23.0826 10 L24.3565 10 L25.6304 10 L26.9043 10 L28.1783 10 L29.4522 10 L30.7261 10 L32 10" fill="none" stroke="#CDCDCD" stroke-width="1"/>
+<path id="drumsynth_env_node_15" d="M2.7 10 L3.9739 10 L5.2478 10 L6.5217 10 L7.7957 10 L9.0696 10 L10.3435 10 L11.6174 10 L12.8913 10 L14.1652 10 L15.4391 10 L16.713 10 L17.987 10 L19.2609 10 L20.5348 10 L21.8087 10 L23.0826 10 L24.3565 10 L25.6304 10 L26.9043 10 L28.1783 10 L29.4522 10 L30.7261 10 L32 10 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="1"/>
+<text id="drumsynth_env_text_0" transform="matrix(1 0 0 1 640 320)" fill="#CBCBCB" font-family="'UniversNextPro-Light'" font-size="20px">x</text>
+<text id="drumsynth_env_text_1" transform="matrix(1 0 0 1 106 196)" fill="#CBCBCB" font-family="'UniversNextPro-Light'" font-size="20px">attack</text>
+<text id="drumsynth_env_text_2" transform="matrix(1 0 0 1 380 80)" fill="#CBCBCB" font-family="'UniversNextPro-Light'" font-size="20px">gate</text>
+<text id="drumsynth_env_text_3" transform="matrix(1 0 0 1 200 196)" fill="#CBCBCB" font-family="'UniversNextPro-Light'" font-size="20px">length</text>
+<text id="drumsynth_env_text_4" transform="matrix(1 0 0 1 640 320)" fill="#CDCDCD" font-family="'UniversNextPro-Light'" font-size="16px">sync</text>
+<text id="drumsynth_env_text_5" transform="matrix(1 0 0 1 640 320)" fill="#4B4B4B" font-family="'UniversNextPro-Light'" font-size="16px">sync</text>
+<path id="drumsynth_env_palette_0" d="M-120 -120 L-110 -120 L-110 -110 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="1"/>
+<path id="drumsynth_env_palette_1" d="M-120 -120 L-110 -120 L-110 -110 Z" fill="#4B4B4B" stroke="#4B4B4B" stroke-width="1"/>
+</g>

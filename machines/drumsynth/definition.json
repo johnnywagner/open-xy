@@ -1,0 +1,601 @@
+{
+  "schema": 2,
+  "id": "drumsynth",
+  "name": "Drum Synth",
+  "parameters": [
+    {
+      "id": "model",
+      "label": "model",
+      "default": 0,
+      "mapping": {
+        "kind": "enum",
+        "labels": [
+          {
+            "id": "kick1",
+            "label": "kick 1"
+          },
+          {
+            "id": "kick2",
+            "label": "kick 2"
+          },
+          {
+            "id": "kick3",
+            "label": "kick 3"
+          },
+          {
+            "id": "kick4",
+            "label": "kick 4"
+          },
+          {
+            "id": "kick5",
+            "label": "kick 5"
+          },
+          {
+            "id": "kick6",
+            "label": "kick 6"
+          },
+          {
+            "id": "snare1",
+            "label": "snare 1"
+          },
+          {
+            "id": "snare2",
+            "label": "snare 2"
+          },
+          {
+            "id": "snare3",
+            "label": "snare 3"
+          },
+          {
+            "id": "snare4",
+            "label": "snare 4"
+          },
+          {
+            "id": "snare5",
+            "label": "snare 5"
+          },
+          {
+            "id": "snare6",
+            "label": "snare 6"
+          },
+          {
+            "id": "hihat1",
+            "label": "hihat 1"
+          },
+          {
+            "id": "hihat2",
+            "label": "hihat 2"
+          },
+          {
+            "id": "hihat3",
+            "label": "hihat 3"
+          },
+          {
+            "id": "hihat4",
+            "label": "hihat 4"
+          },
+          {
+            "id": "hihat5",
+            "label": "hihat 5"
+          },
+          {
+            "id": "hihat6",
+            "label": "hihat 6"
+          },
+          {
+            "id": "shaker1",
+            "label": "shaker 1"
+          },
+          {
+            "id": "shaker2",
+            "label": "shaker 2"
+          },
+          {
+            "id": "shaker3",
+            "label": "shaker 3"
+          },
+          {
+            "id": "shaker4",
+            "label": "shaker 4"
+          },
+          {
+            "id": "shaker5",
+            "label": "shaker 5"
+          },
+          {
+            "id": "shaker6",
+            "label": "shaker 6"
+          },
+          {
+            "id": "clap1",
+            "label": "clap 1"
+          },
+          {
+            "id": "clap2",
+            "label": "clap 2"
+          },
+          {
+            "id": "clap3",
+            "label": "clap 3"
+          },
+          {
+            "id": "clap4",
+            "label": "clap 4"
+          },
+          {
+            "id": "clap5",
+            "label": "clap 5"
+          },
+          {
+            "id": "clap6",
+            "label": "clap 6"
+          },
+          {
+            "id": "congas1",
+            "label": "congas 1"
+          },
+          {
+            "id": "congas2",
+            "label": "congas 2"
+          },
+          {
+            "id": "congas3",
+            "label": "congas 3"
+          },
+          {
+            "id": "congas4",
+            "label": "congas 4"
+          },
+          {
+            "id": "congas5",
+            "label": "congas 5"
+          },
+          {
+            "id": "congas6",
+            "label": "congas 6"
+          },
+          {
+            "id": "fm1",
+            "label": "fm 1"
+          },
+          {
+            "id": "fm2",
+            "label": "fm 2"
+          },
+          {
+            "id": "fm3",
+            "label": "fm 3"
+          },
+          {
+            "id": "fm4",
+            "label": "fm 4"
+          },
+          {
+            "id": "fm5",
+            "label": "fm 5"
+          },
+          {
+            "id": "fm6",
+            "label": "fm 6"
+          },
+          {
+            "id": "pitch1",
+            "label": "pitch 1"
+          },
+          {
+            "id": "pitch2",
+            "label": "pitch 2"
+          },
+          {
+            "id": "pitch3",
+            "label": "pitch 3"
+          },
+          {
+            "id": "pitch4",
+            "label": "pitch 4"
+          },
+          {
+            "id": "pitch5",
+            "label": "pitch 5"
+          },
+          {
+            "id": "pitch6",
+            "label": "pitch 6"
+          },
+          {
+            "id": "tambourine1",
+            "label": "tambourine 1"
+          },
+          {
+            "id": "tambourine2",
+            "label": "tambourine 2"
+          },
+          {
+            "id": "tambourine3",
+            "label": "tambourine 3"
+          },
+          {
+            "id": "tambourine4",
+            "label": "tambourine 4"
+          },
+          {
+            "id": "tambourine5",
+            "label": "tambourine 5"
+          },
+          {
+            "id": "tambourine6",
+            "label": "tambourine 6"
+          },
+          {
+            "id": "resonator1",
+            "label": "resonator 1"
+          },
+          {
+            "id": "resonator2",
+            "label": "resonator 2"
+          },
+          {
+            "id": "resonator3",
+            "label": "resonator 3"
+          },
+          {
+            "id": "resonator4",
+            "label": "resonator 4"
+          },
+          {
+            "id": "resonator5",
+            "label": "resonator 5"
+          },
+          {
+            "id": "resonator6",
+            "label": "resonator 6"
+          }
+        ]
+      },
+      "pressStep": 6,
+      "slot": 0,
+      "unit": "none",
+      "caption": "enumLabel"
+    },
+    {
+      "id": "random",
+      "label": "random",
+      "default": 0,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
+    },
+    {
+      "id": "param1",
+      "label": "param 1",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
+    },
+    {
+      "id": "param2",
+      "label": "param 2",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "slot": 3,
+      "unit": "none",
+      "caption": "stock00to99"
+    },
+    {
+      "id": "rndpitch",
+      "label": "rnd+ptch",
+      "default": 0,
+      "mapping": {
+        "kind": "enum",
+        "labels": [
+          {
+            "id": "off",
+            "label": "off"
+          },
+          {
+            "id": "on",
+            "label": "on"
+          }
+        ]
+      },
+      "control": 1,
+      "toggle": true,
+      "slot": 4,
+      "unit": "none",
+      "caption": "enumLabel"
+    }
+  ],
+  "presets": {
+    "Kick": {
+      "model": 0,
+      "random": 0,
+      "param1": 0.5,
+      "param2": 0.5,
+      "rndpitch": 0
+    },
+    "Snare": {
+      "model": 0.15,
+      "random": 0,
+      "param1": 0.5,
+      "param2": 0.5,
+      "rndpitch": 0
+    }
+  },
+  "resources": {
+    "voiceBytes": 896,
+    "voiceAlignment": 4,
+    "voiceCapacity": 27,
+    "sharedBytes": 0,
+    "outputPeakQ31": 1073741824,
+    "stockVoice": "drumline",
+    "releaseCallback": 1,
+    "display": {
+      "stateBytes": 40,
+      "stateAlignment": 4,
+      "paths": 0,
+      "points": 0,
+      "nodes": 62,
+      "texts": 1,
+      "palette": 1,
+      "artwork": {
+        "stock": "dbox",
+        "ids": [
+          "model_kick_a",
+          "model_snare_a",
+          "model_closed_hat",
+          "model_shaker",
+          "model_clap",
+          "model_congas",
+          "model_fm_noise",
+          "model_pitch",
+          "model_tambourine",
+          "model_resonator",
+          "model_kick_a/0/0",
+          "model_kick_a/0/1",
+          "model_kick_a/0/2",
+          "hammer",
+          "model_snare_a/0/0",
+          "model_snare_a/0/1",
+          "model_snare_a/0/2",
+          "model_snare_a/0/3",
+          "model_snare_a/0/4",
+          "model_snare_a/0/5",
+          "cymbal",
+          "cymbal/0",
+          "cymbal/1",
+          "clap_left",
+          "clap_right",
+          "smack",
+          "model_congas/0/0",
+          "model_congas/0/1",
+          "model_congas/0/2",
+          "model_congas/0/3",
+          "model_congas/0/4",
+          "model_congas/0/5",
+          "model_congas/0/6",
+          "model_congas/0/7",
+          "model_congas/0/8",
+          "model_congas/0/9",
+          "model_congas/1/0",
+          "model_congas/1/1",
+          "model_congas/1/2",
+          "model_congas/1/3",
+          "model_congas/1/4",
+          "model_congas/1/5",
+          "model_congas/1/6",
+          "model_congas/1/7",
+          "model_congas/1/8",
+          "model_congas/1/9",
+          "model_pitch/0/0",
+          "model_pitch/0/1",
+          "model_pitch/0/2",
+          "shingles/0",
+          "shingles/1",
+          "shingles/2",
+          "shingles/3",
+          "shingles/4",
+          "shingles/5",
+          "model_resonator/0/0",
+          "model_resonator/0/1",
+          "model_resonator/0/2",
+          "model_resonator/0/3",
+          "shift/3",
+          "pm",
+          "model_slap",
+          "modelname",
+          "bg"
+        ]
+      }
+    },
+    "envelopeDisplay": {
+      "stateBytes": 24,
+      "stateAlignment": 4,
+      "paths": 4,
+      "points": 2,
+      "nodes": 16,
+      "texts": 6,
+      "palette": 2,
+      "borrow": [
+        {
+          "node": 6,
+          "from": "dbox_t2",
+          "id": "asdot"
+        },
+        {
+          "node": 7,
+          "from": "dbox_t2",
+          "id": "asdot"
+        },
+        {
+          "node": 8,
+          "from": "dbox_t2",
+          "id": "asdot"
+        },
+        {
+          "node": 9,
+          "from": "dbox_t2",
+          "id": "asdot"
+        },
+        {
+          "node": 10,
+          "from": "dbox_t2",
+          "id": "asdot"
+        },
+        {
+          "node": 11,
+          "from": "dbox",
+          "id": "pm/5/0/0",
+          "origin": [
+            64,
+            0
+          ]
+        },
+        {
+          "node": 12,
+          "from": "dbox",
+          "id": "pm/5/0/1",
+          "origin": [
+            64,
+            0
+          ]
+        },
+        {
+          "node": 13,
+          "from": "dbox",
+          "id": "pm/5/1",
+          "origin": [
+            64,
+            0
+          ]
+        },
+        {
+          "node": 14,
+          "from": "dbox",
+          "id": "pm/0/0",
+          "origin": [
+            64,
+            0
+          ]
+        },
+        {
+          "node": 15,
+          "from": "dbox",
+          "id": "pm/0/1",
+          "origin": [
+            64,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  "savedOrder": {
+    "parameters": [
+      [
+        "model",
+        false,
+        [
+          "kick1",
+          "kick2",
+          "kick3",
+          "kick4",
+          "kick5",
+          "kick6",
+          "snare1",
+          "snare2",
+          "snare3",
+          "snare4",
+          "snare5",
+          "snare6",
+          "hihat1",
+          "hihat2",
+          "hihat3",
+          "hihat4",
+          "hihat5",
+          "hihat6",
+          "shaker1",
+          "shaker2",
+          "shaker3",
+          "shaker4",
+          "shaker5",
+          "shaker6",
+          "clap1",
+          "clap2",
+          "clap3",
+          "clap4",
+          "clap5",
+          "clap6",
+          "congas1",
+          "congas2",
+          "congas3",
+          "congas4",
+          "congas5",
+          "congas6",
+          "fm1",
+          "fm2",
+          "fm3",
+          "fm4",
+          "fm5",
+          "fm6",
+          "pitch1",
+          "pitch2",
+          "pitch3",
+          "pitch4",
+          "pitch5",
+          "pitch6",
+          "tambourine1",
+          "tambourine2",
+          "tambourine3",
+          "tambourine4",
+          "tambourine5",
+          "tambourine6",
+          "resonator1",
+          "resonator2",
+          "resonator3",
+          "resonator4",
+          "resonator5",
+          "resonator6"
+        ]
+      ],
+      [
+        "random",
+        false,
+        []
+      ],
+      [
+        "param1",
+        false,
+        []
+      ],
+      [
+        "param2",
+        false,
+        []
+      ],
+      [
+        "rndpitch",
+        false,
+        [
+          "off",
+          "on"
+        ]
+      ]
+    ],
+    "shift": []
+  }
+}

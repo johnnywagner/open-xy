@@ -20,6 +20,9 @@ saved patches from an earlier build. Keep recordings and firmware private.
       sixteenths around 125 ms, then vary tempo and sweep length into key sync.
       Enable random, turn it back off and move attack and length together.
       Confirm timing follows the patch after voice reuse and track changes.
+      Switch from free loop to sync mid-note. Check the shaker as well as kick.
+      Release during a repeat and turn gate down during the fade. Listen for
+      a jump in level or an extra hit.
 - [ ] Check M2 glyphs, fading titles, gate indicator and filter view. Switch
       to stock Drumline, a normal synth and a track-envelope kit. Check each
       page and return to Drum Synth.

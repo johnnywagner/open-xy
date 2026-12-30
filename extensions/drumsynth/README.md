@@ -40,6 +40,14 @@ after key-up. The latest gated release can keep one voice active for
 another 1.25 seconds. Its alternating signal at 22.05 kHz and about
 −80 dBFS reduces output shutdown clicks. It can appear in recordings.
 
+## Playback code
+
+The extension computes repeat intervals in [timing.h](timing.h) and schedules
+each hit in [repeat.h](repeat.h). [delay.h](delay.h) aligns the next hit to
+the fractional sample and fades the old tail. [release.h](release.h) handles
+the gate and quiet hold. The SDK passes envelope levels and variation values
+to the scheduler and performs the requested restart on the device.
+
 ## Build and test
 
 Use the [combined review branch](https://github.com/johnnywagner/open-xy/tree/feature/drum-synth-extension)

@@ -3,6 +3,7 @@
 // device, so the host checks the patch, the model control, the display and the
 // callback contract; listen on the device for sound.
 #include "../extension.cpp"
+#include "../timing.h"
 #include "../display.cpp"
 #include "../envelope.cpp"
 #include <opxy/testing/ControlInteraction.hpp>
@@ -44,12 +45,12 @@ int main() {
           opxy::stock_drumline::tempoSynced(0x7fffffff), "sync, the top third");
     // Tempo divisions: 1/16 at 120 BPM is 5512 samples; a time picks its nearest
     // division, and the last one holds near a bound.
-    check(opxy::stock_drumline::divisionSamples(4, 1200) == 5512, "a 16th at 120 BPM");
-    check(opxy::stock_drumline::divisionSamples(14, 1200) == 352800, "4 bars at 120 BPM");
-    check(opxy::stock_drumline::divisionPeriod(4, 1200) == 5512u * 256 + 128, "a 16th at 120 BPM keeps its half sample");
-    check(opxy::stock_drumline::nearestDivision(24 * 16, 0) == 4 && opxy::stock_drumline::nearestDivision(1, 0) == 0 &&
-          opxy::stock_drumline::nearestDivision(100000, 0) == opxy::stock_drumline::tempoDivisions - 1, "nearest division");
-    check(opxy::stock_drumline::nearestDivision(450, 0) == 5 && opxy::stock_drumline::nearestDivision(450, 5) == 4,
+    check(drumsynth::timing::divisionSamples(4, 1200) == 5512, "a 16th at 120 BPM");
+    check(drumsynth::timing::divisionSamples(14, 1200) == 352800, "4 bars at 120 BPM");
+    check(drumsynth::timing::divisionPeriod(4, 1200) == 5512u * 256 + 128, "a 16th at 120 BPM keeps its half sample");
+    check(drumsynth::timing::nearestDivision(24 * 16, 0) == 4 && drumsynth::timing::nearestDivision(1, 0) == 0 &&
+          drumsynth::timing::nearestDivision(100000, 0) == drumsynth::timing::tempoDivisions - 1, "nearest division");
+    check(drumsynth::timing::nearestDivision(450, 0) == 5 && drumsynth::timing::nearestDivision(450, 5) == 4,
           "the last division holds just past a bound");
     // A synced loop's repeat time is kept per sound. With random off, a hit's draws
     // change nothing, so every hit is the same sound; with it on, each hit's draws
@@ -57,7 +58,7 @@ int main() {
     // kept once random is off (the length stuck until turned again).
     {
         const opxy::u32 first[4] = {1, 2, 3, 4}, second[4] = {5, 6, 7, 8};
-        using opxy::stock_drumline::loopSound;
+        using drumsynth::timing::loopSound;
         check(loopSound(9, 10, 11, 0, 0, 0, first) !=
               loopSound(9, 10, 11, 0x40000000, 0x40000000, 0, first),
               "moving attack and length together invalidates a measured loop");
@@ -73,23 +74,23 @@ int main() {
     // ("key"), an octave up for each octave shorter the knob's time is, the step
     // following the time alone, at least a block, holding near an edge. At 120 BPM
     // 1/64's bound is 1119.7 samples: C4 (168.6) is under it two octaves down.
-    const opxy::u32 c4 = opxy::stock_drumline::keyPeriod(opxy::stock_drumline::c4Increment);
-    check(c4 == 43151 && opxy::stock_drumline::keyPeriod(opxy::stock_drumline::c4Increment * 2) / 2 == 10787,
+    const opxy::u32 c4 = drumsynth::timing::keyPeriod(drumsynth::timing::c4Increment);
+    check(c4 == 43151 && drumsynth::timing::keyPeriod(drumsynth::timing::c4Increment * 2) / 2 == 10787,
           "the key's period follows its pitch");
-    const opxy::u32 bound = opxy::stock_drumline::keyBound(1200);
-    check(bound / 256 == 1119 && opxy::stock_drumline::keyRoot(c4, bound) == c4 * 4 &&
-          opxy::stock_drumline::keyRoot(c4 * 8, bound) == c4 * 4, "key: the longest octave under 1/64");
-    check(opxy::stock_drumline::keyStep(700 << 8, bound, 0) == 64 && opxy::stock_drumline::keyStep(300 << 8, bound, 0) == 65 &&
-          opxy::stock_drumline::keyStep(170 << 8, bound, 0) == 66 && opxy::stock_drumline::keyStep(100 << 8, bound, 0) == 67,
+    const opxy::u32 bound = drumsynth::timing::keyBound(1200);
+    check(bound / 256 == 1119 && drumsynth::timing::keyRoot(c4, bound) == c4 * 4 &&
+          drumsynth::timing::keyRoot(c4 * 8, bound) == c4 * 4, "key: the longest octave under 1/64");
+    check(drumsynth::timing::keyStep(700 << 8, bound, 0) == 64 && drumsynth::timing::keyStep(300 << 8, bound, 0) == 65 &&
+          drumsynth::timing::keyStep(170 << 8, bound, 0) == 66 && drumsynth::timing::keyStep(100 << 8, bound, 0) == 67,
           "key, +key, +2key, +3key by time alone");
-    check(opxy::stock_drumline::keyStep(40 << 8, bound, 0) == 67 &&
-          opxy::stock_drumline::octavePeriod(opxy::stock_drumline::keyRoot(c4 * 2, bound), 67) >= (64u << 8),
+    check(drumsynth::timing::keyStep(40 << 8, bound, 0) == 67 &&
+          drumsynth::timing::octavePeriod(drumsynth::timing::keyRoot(c4 * 2, bound), 67) >= (64u << 8),
           "no step shorter than a block for any key");
-    check(opxy::stock_drumline::keyStep(540 << 8, bound, 0) == 65 && opxy::stock_drumline::keyStep(540 << 8, bound, 64) == 64,
+    check(drumsynth::timing::keyStep(540 << 8, bound, 0) == 65 && drumsynth::timing::keyStep(540 << 8, bound, 64) == 64,
           "the last step holds near an edge");
-    check(opxy::stock_drumline::nearestDivision(1292, 3) == 8 && opxy::stock_drumline::nearestDivision(1292, 0) == 8,
+    check(drumsynth::timing::nearestDivision(1292, 3) == 8 && drumsynth::timing::nearestDivision(1292, 0) == 8,
           "only the last division's own bounds hold");
-    check(opxy::stock_drumline::nearestDivision(opxy::stock_drumline::samplesToTicks16(5504, 1200), 0) == 4,
+    check(drumsynth::timing::nearestDivision(drumsynth::timing::samplesToTicks16(5504, 1200), 0) == 4,
           "a repeat of 5504 samples at 120 BPM is a 16th");
     // Sync compares a repeat time's product against scaled bounds instead of dividing
     // it: the same division and the same key-mode cut-off as the divided time, for
@@ -99,33 +100,33 @@ int main() {
         const opxy::u32 tempos[] = {200, 455, 600, 900, 1200, 1375, 1745, 2000, 3000, 9990};
         for (opxy::u32 bpm : tempos)
             for (opxy::u32 samples = 0; samples < (1u << 21) && same; samples += 1 + samples / 97) {
-                const opxy::u32 ticks = opxy::stock_drumline::samplesToTicks16(samples, bpm),
-                                product = opxy::stock_drumline::ticks16Product(samples, bpm);
-                same = (ticks < opxy::stock_drumline::noteSyncBound) ==
-                       opxy::stock_drumline::ticks16Below(product, opxy::stock_drumline::noteSyncBound);
-                for (opxy::u32 held = 0; held <= opxy::stock_drumline::tempoDivisions && same; ++held)
-                    same = opxy::stock_drumline::nearestDivision(ticks, held) ==
-                           opxy::stock_drumline::nearestDivisionProduct(product, held);
+                const opxy::u32 ticks = drumsynth::timing::samplesToTicks16(samples, bpm),
+                                product = drumsynth::timing::ticks16Product(samples, bpm);
+                same = (ticks < drumsynth::timing::noteSyncBound) ==
+                       drumsynth::timing::ticks16Below(product, drumsynth::timing::noteSyncBound);
+                for (opxy::u32 held = 0; held <= drumsynth::timing::tempoDivisions && same; ++held)
+                    same = drumsynth::timing::nearestDivision(ticks, held) ==
+                           drumsynth::timing::nearestDivisionProduct(product, held);
             }
         check(same, "sync's undivided comparisons match the divided ones");
     }
     // Gate: 0 fades nothing; more fades faster, with every step a fade.
     const opxy::i32 quarter = 0x20000000, half = 0x40000000, most = 0x7fffffff;
-    check(opxy::stock_drumline::fadeStep(0) == 0, "gate 0 rings out");
-    check(opxy::stock_drumline::fadeStep(quarter) > 0 && opxy::stock_drumline::fadeStep(quarter) < opxy::stock_drumline::fadeStep(half) &&
-          opxy::stock_drumline::fadeStep(half) < opxy::stock_drumline::fadeStep(most), "gate fades faster as it rises");
-    check(opxy::stock_drumline::fadeStep(most) <= opxy::stock_drumline::fastestFade, "fastest fade stays a fade");
+    check(drumsynth::timing::fadeStep(0) == 0, "gate 0 rings out");
+    check(drumsynth::timing::fadeStep(quarter) > 0 && drumsynth::timing::fadeStep(quarter) < drumsynth::timing::fadeStep(half) &&
+          drumsynth::timing::fadeStep(half) < drumsynth::timing::fadeStep(most), "gate fades faster as it rises");
+    check(drumsynth::timing::fadeStep(most) <= drumsynth::timing::fastestFade, "fastest fade stays a fade");
     // Release: one ramp from full level to exactly silence, falling all the way, with
     // no step at either end and none between samples of the fastest ramp.
-    check(opxy::stock_drumline::releaseLevel(0) == opxy::stock_drumline::released &&
-          opxy::stock_drumline::releaseLevel(opxy::stock_drumline::released) == 0, "release runs from full level to silence");
+    check(drumsynth::timing::releaseLevel(0) == drumsynth::timing::released &&
+          drumsynth::timing::releaseLevel(drumsynth::timing::released) == 0, "release runs from full level to silence");
     {
-        const opxy::i32 step = opxy::stock_drumline::fadeStep(most);
-        opxy::i32 p = 0, level = opxy::stock_drumline::releaseLevel(0), largest = 0, first = 0, last = 0;
+        const opxy::i32 step = drumsynth::timing::fadeStep(most);
+        opxy::i32 p = 0, level = drumsynth::timing::releaseLevel(0), largest = 0, first = 0, last = 0;
         bool falling = true;
-        for (int n = 0; p < opxy::stock_drumline::released; ++n) {
-            p = p > opxy::stock_drumline::released - step ? opxy::stock_drumline::released : p + step;
-            const opxy::i32 next = opxy::stock_drumline::releaseLevel(p);
+        for (int n = 0; p < drumsynth::timing::released; ++n) {
+            p = p > drumsynth::timing::released - step ? drumsynth::timing::released : p + step;
+            const opxy::i32 next = drumsynth::timing::releaseLevel(p);
             if (next > level) falling = false;
             if (level - next > largest) largest = level - next;
             if (n == 0) first = level - next;
@@ -140,10 +141,10 @@ int main() {
     // fading in and out by whole power-of-two blocks, and its level times the fade's
     // length in samples fits the 32 bits the binding multiplies them in.
     {
-        const opxy::i32 blocks = opxy::stock_drumline::releaseHoldBlocks, fade = opxy::stock_drumline::releaseHoldFade;
+        const opxy::i32 blocks = drumsynth::timing::releaseHoldBlocks, fade = drumsynth::timing::releaseHoldFade;
         check(blocks * 64 >= 44100 && 2 * fade <= blocks && (fade & (fade - 1)) == 0, "hold outlasts the release and fades");
-        check(static_cast<unsigned long long>(opxy::stock_drumline::releaseHoldLevel) * fade * 64 < 0x100000000ull &&
-                  opxy::stock_drumline::releaseHoldLevel < 0x00040000,
+        check(static_cast<unsigned long long>(drumsynth::timing::releaseHoldLevel) * fade * 64 < 0x100000000ull &&
+                  drumsynth::timing::releaseHoldLevel < 0x00040000,
               "hold is quiet and its fade can't overflow");
     }
 
@@ -163,11 +164,11 @@ int main() {
     check(!drumsynth::patch(pitched).keepPitch && drumsynth::patch(pitched).random == 0x10000000, "rnd+ptch: the same amount, with pitch");
 
     // Tuning: unity keeps an increment; each factor moves C4 by its measured cents.
-    const opxy::u32 same = drumsynth::tuned(25480119u, drumsynth::unity_q30);
+    const opxy::u32 same = drumsynth::timing::tuned(25480119u, drumsynth::unity_q30);
     check(same + 1 >= 25480119u && same <= 25480119u, "unity tuning, within the lowest bit");
-    const opxy::u32 kick = drumsynth::tuned(25480119u, drumsynth::tuning_q30[0]);
+    const opxy::u32 kick = drumsynth::timing::tuned(25480119u, drumsynth::tuning_q30[0]);
     check(kick > 34264300u && kick < 34264550u, "kick tuning factor");  // 25480119 * 1443915618 / 2^30 = 34264420
-    check(drumsynth::tuned(0x7fffffffu, drumsynth::tuning_q30[0]) == 0x7fffffffu, "tuning saturates");
+    check(drumsynth::timing::tuned(0x7fffffffu, drumsynth::tuning_q30[0]) == 0x7fffffffu, "tuning saturates");
     // The binding applies the tuning: each model's patch carries its own factor.
     {
         bool carried = true;

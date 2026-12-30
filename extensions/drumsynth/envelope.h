@@ -3,7 +3,7 @@
 #include <opxy/ui/MachineScreen.hpp>
 
 namespace drumsynth { namespace envelope {
-// Matches the Drum Synth extension adapter: the M2 page's four envelope
+// Matches the drumsynth extension adapter: the M2 page's four envelope
 // lines (rise, the top in two halves, fall), the attack and length markers, five dots, the one-shot
 // glyph (3 parts) and the loop glyph (2 parts), whose outlines the SDK borrows from
 // the device's own artwork; four labels, one per knob (the first, loop's, empty),

@@ -1,6 +1,6 @@
-# Drum Synth extension
+# drumsynth extension
 
-Select **Drum Synth** on an instrument track to play ten OP-XY Drumline models across the keyboard as one chromatic synth.
+Select **drumsynth** on an instrument track to play ten OP-XY Drumline models across the keyboard as one chromatic synth.
 All keys share the same sound. The pitched models retain the original
 per-model tuning offsets, so C4 lands near a C in the model's own register.
 Shaker and clap remain unpitched.
@@ -50,7 +50,7 @@ to the scheduler and performs the requested restart on the device.
 
 ## Build and test
 
-Use the [combined review branch](https://github.com/johnnywagner/open-xy/tree/feature/drum-synth-extension)
+Use the [combined review branch](https://github.com/johnnywagner/open-xy/tree/feature/drumsynth-extension)
 and the [pinned tools](../../docs/build.md) for OS 1.2.1. Run these from the SDK root.
 
 ```sh
@@ -59,12 +59,12 @@ python3 sdk.py build --extension extensions/drumsynth --profiling on --sweep on 
   --stock-os /path/to/stock-1.2.1/os.ldr --out /path/outside/checkouts/drumsynth-001
 ```
 
-For an existing collection, replace the former Drum Synth machine with this
+For an existing collection, replace the former drumsynth machine with this
 extension. Keep your other machines and extensions and pass the previous
 `layout.json` using `--layout`. This preserves the instrument ID and page used
-by saved projects. The command above builds only Drum Synth.
+by saved projects. The command above builds only drumsynth.
 
-The [native adapter](../../docs/extensions.md#drum-synth) handles the stock
+The [native adapter](../../docs/extensions.md#drumsynth) handles the stock
 renderer, M2 page and artwork. The OP-XY supplies the sounds and graphics.
 Browser kits and loadable files are unsupported. Host tests use silent voices.
 The prior Combo 008 results describe the earlier machine build. Run the

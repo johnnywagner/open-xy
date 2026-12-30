@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "id": "drumsynth",
-  "name": "Drum Synth",
+  "name": "drumsynth",
   "parameters": [
     {
       "id": "model",

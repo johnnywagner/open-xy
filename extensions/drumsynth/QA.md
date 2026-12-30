@@ -1,11 +1,11 @@
-# Drum Synth device checks
+# drumsynth device checks
 
 Record the extension and SDK commits, package identifier, engine and page
 numbers, OS version and the other machines and extensions present. Back up the device and projects
 before an authorized installation. Use a duplicate project when checking
 saved patches from an earlier build. Keep recordings and firmware private.
 
-- [ ] Confirm Drum Synth appears once in the instrument picker and that stock
+- [ ] Confirm drumsynth appears once in the instrument picker and that stock
       Drumline still plays independently. Test with Drumline Page if installed.
 - [ ] Confirm boot and instrument selection. Load Kick and Snare. Reopen an older
       project using the same layout. Check the five parameter slots and M2 values.
@@ -25,7 +25,7 @@ saved patches from an earlier build. Keep recordings and firmware private.
       a jump in level or an extra hit.
 - [ ] Check M2 glyphs, fading titles, gate indicator and filter view. Switch
       to stock Drumline, a normal synth and a track-envelope kit. Check each
-      page and return to Drum Synth.
+      page and return to drumsynth.
 - [ ] Listen to short gated kicks, long ringing hits, dense chords, fast
       retriggers and voice stealing. Check for clicks, stuck notes, dropped
       starts and lingering signal after the quiet hold. Repeat at low volume.

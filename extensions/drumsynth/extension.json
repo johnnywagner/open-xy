@@ -1,9 +1,9 @@
 {
   "id": "drumsynth",
   "sdk": "^2.0",
-  "name": "Drum Synth",
+  "name": "drumsynth",
   "description": "Play ten Drumline models chromatically with a shared patch, per-note envelopes and tempo sync.",
   "claims": [],
   "actions": [],
-  "drum_synth": {}
+  "drumsynth": {}
 }

@@ -91,6 +91,8 @@ def sdk_unit_defines(profile, machines):
     from . import active_services, service_users
     kit = 'kit_controls' in active_services(profile, service_users(machines)) or 'kit_controls' in site_features()
     defines = (KIT_CONTROLS_DEFINE,) if kit else ()
+    if any('instrumentScreen' in getattr(m, 'experimental', ()) for m in machines):
+        defines += ('-DOPXY_INSTRUMENT_SCREEN=1',)
     return (defines + sdk_defines(machines) + ((MASTER_SHARED_DEFINE,) if master_shared(machines) else ()) +
             ((HOT_CODE_DEFINE,) if hot_code_offered(machines, profile) else ()))
 
@@ -274,6 +276,8 @@ def controls_defines(m):
         features = (int(player_instrument(m)) | (bool(player_buttons(m)) << 1) |
                     (bool(player_turns(m)) << 2) | (bool(player_note_source(m)) << 3))
         contract = ('-DOPXY_SDK_V2=1', f'-DOPXY_PLAYER_FEATURES={features}')
+        if m.kind == 'player' and m.definition['resources'].get('playerUiClock'):
+            contract += ('-DOPXY_PLAYER_UI_CLOCK=1',)
         if m.kind == 'synth' and 'synthVelocity' in getattr(m, 'experimental', ()):
             contract += ('-DOPXY_SYNTH_VELOCITY=1',)
         if m.kind == 'synth' and 'synthNoteKey' in getattr(m, 'experimental', ()):

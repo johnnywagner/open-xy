@@ -209,6 +209,43 @@
     "exports": 290,
     "detectable": true,
     "package": [
+      "uses extensionControls"
+    ],
+    "shown": {
+      "sdk/include/opxy/extension/Extension.hpp Context, longer": [
+        "uses extensionControls"
+      ],
+      "sdk/include/opxy/extension/Extension.hpp Control, longer": [
+        "uses extensionControls"
+      ],
+      "sdk/include/opxy/extension/Extension.hpp Actions, longer": [
+        "uses extensionControls"
+      ]
+    }
+  },
+  {
+    "exports": 290,
+    "detectable": true,
+    "package": [
+      "uses masterControls"
+    ],
+    "shown": {
+      "common/extension/ExtensionRecord.hpp Registration, longer": [
+        "uses masterControls"
+      ],
+      "sdk/platform/common/extension/ExtensionRecord.hpp Shift": [
+        "uses masterControls"
+      ]
+    }
+  },
+  {
+    "exports": 291,
+    "detectable": true
+  },
+  {
+    "exports": 291,
+    "detectable": true,
+    "package": [
       "uses lfoPage"
     ],
     "shown": {

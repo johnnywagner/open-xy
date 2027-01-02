@@ -2450,6 +2450,7 @@ export function packageMachine(pkg) {
     kind: pkg.kind,
     ...(pkg.features ? {features: [...pkg.features]} : {}),  // an aux track machine's role (browseKind)
     description: pkg.description ?? '',
+    ...(pkg.how_to ? {how_to: pkg.how_to} : {}),
     ...(pkg.kind === 'extension' && pkg.capabilities ? {capabilities: pkg.capabilities} : {}),
     origin: pkg.source ? pkg.origin ?? 'catalog' : 'personal',
     ...(pkg.source ? {source: pkg.source} : {}),

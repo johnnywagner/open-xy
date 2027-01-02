@@ -314,7 +314,7 @@ namespace op = opxy::platform; // the records and tables below
 /// The sizes a MachineRecord has had, oldest first.
 constexpr RecordSize kMachineSizes[] = {{0, sizeof(op::MachineRecord)}};
 /// The sizes an ExtensionRecord has had, oldest first.
-constexpr RecordSize kExtensionSizes[] = {{0, 56}, {7, 60}, {11, sizeof(op::ExtensionRecord)}};
+constexpr RecordSize kExtensionSizes[] = {{0, 56}, {7, 60}, {14, sizeof(op::ExtensionRecord)}};
 /// The sizes each table a MachineRecord points to has had.
 constexpr RecordSize kSynthControlsSizes[] = {{0, sizeof(op::SynthControls)}};
 /// The sizes this table a MachineRecord points to has had.
@@ -348,7 +348,7 @@ constexpr RecordSize kMotionHooksSizes[] = {{0, sizeof(opxy::extensions::MotionH
 /// The sizes this table an ExtensionRecord points to has had.
 constexpr RecordSize kLiveInputSizes[] = {{0, sizeof(op::LiveInput)}};
 /// The sizes this table an ExtensionRecord points to has had.
-constexpr RecordSize kRegistrationSizes[] = {{0, sizeof(op::master_processor::Registration)}};
+constexpr RecordSize kRegistrationSizes[] = {{0, 20}, {12, sizeof(op::master_processor::Registration)}};
 /// The sizes this table an ExtensionRecord points to has had.
 constexpr RecordSize kDrumlinePageSizes[] = {{0, sizeof(op::DrumlinePage)}};
 /// The sizes this table an ExtensionRecord points to has had.

@@ -739,7 +739,14 @@ export async function createBuilder({core = Core, wizardApi = Wizard, retained =
   }
   const KIND_TITLES = {synth: 'Synthesizer', effect: 'Send effect', drum: 'Synthesis drum kit', sample: 'Sample engine', player: 'Note player', controller: 'Controller · Aux 12 (CV)'};
   const KIND_NAMES = {synth: 'Synth', effect: 'Effect', drum: 'Drum kit', sample: 'Sample', player: 'Player', controller: 'Aux controller'};
+  function showGuide(target, text) {
+    const guide = target.querySelector('.how-to');
+    guide.open = false;
+    guide.hidden = typeof text !== 'string' || !/^[ -~]{1,240}$/.test(text) || !text.trim();
+    guide.querySelector('p').textContent = guide.hidden ? '' : text;
+  }
   function describeMachine(target, m) {
+    showGuide(target, m.how_to);
     const part = name => target.querySelector('.' + name);
     // A builder title (SDK 1.32) names the machine here; the OP–XY shows its name.
     part('detail-kind').textContent = KIND_TITLES[core.browseKind(m)] +
@@ -955,6 +962,7 @@ export async function createBuilder({core = Core, wizardApi = Wizard, retained =
           };
         }
         stopAudio = () => {
+          if (uiClock && !previewFocused()) display.setPlayerUiFocus(false);
           // A player lets go of every key it holds, as the device's keys would.
           if (player) for (const note of held) display.api.opxy_player_release(note);
           held.length = 0; typed.clear();
@@ -1007,9 +1015,13 @@ export async function createBuilder({core = Core, wizardApi = Wizard, retained =
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         // An audio or levels display's frame waits for the worklet; elapsed time accumulates meanwhile.
         let framePending = false, pendingElapsed = 0;
+        const uiClock = player && typeof display.api.opxy_player_ui_frame === 'function';
+        const previewFocused = () => !document.hidden && document.hasFocus() &&
+          !document.querySelector('[data-page="2"]').hidden;
         function frame(dt = 34) {
           pendingElapsed = Math.min(8192, pendingElapsed + dt);
           if (framePending || cancelled) return;
+          if (uiClock) display.setPlayerUiFocus(previewFocused());
           if (controller || (!display.audioWords && !display.outputLevels)) return draw(null);
           framePending = true;
           audio.takeAudio(display.audioResetRequested(), display.audioResetTarget() || 1).then(draw).catch(error => { if (!cancelled) $('art-caption').textContent = error.message; })
@@ -1020,7 +1032,7 @@ export async function createBuilder({core = Core, wizardApi = Wizard, retained =
           const dt = pendingElapsed;
           pendingElapsed = 0;
           // A player's steps since the last frame, at 480 a second as sdk.py test runs them; the
-          // fraction carries to the next frame. With reduced motion only key presses draw.
+          // fraction carries to the next frame. A UI clock still ticks with reduced motion.
           if (player) {
             steps = Math.min(64, steps + dt * 480 / 1024);
             for (; steps >= 1; --steps) display.api.opxy_player_step();
@@ -1091,13 +1103,16 @@ export async function createBuilder({core = Core, wizardApi = Wizard, retained =
         frame(0); if (canTrigger) trigger();
         function animate(time) {
           if (cancelled) return;
-          if (time - previous >= 32 && !document.hidden && !document.querySelector('[data-page="2"]').hidden) {
+          if (uiClock && !previewFocused()) display.setPlayerUiFocus(false);
+          if (time - previous >= 32 && !document.hidden && !document.querySelector('[data-page="2"]').hidden &&
+              (!uiClock || previewFocused())) {
             frame(Math.min(100, Math.round((time - previous) * 1024 / 1000))); previous = time;
           }
           handle = requestAnimationFrame(animate);
         }
-        if (!reduced.matches) handle = requestAnimationFrame(animate);
+        if (!reduced.matches || uiClock) handle = requestAnimationFrame(animate);
         stopPreview = () => {
+          if (uiClock) display.setPlayerUiFocus(false);
           cancelled = true; cancelAnimationFrame(handle); audio.destroy();
           document.removeEventListener('keydown', onTypedDown); document.removeEventListener('keyup', onTypedUp);
         };
@@ -1516,6 +1531,7 @@ export async function createBuilder({core = Core, wizardApi = Wizard, retained =
     const part = name => $('machine-summary').querySelector('.' + name);
     $('detail-kind').textContent = KIND_TITLES[core.browseKind(m)];
     $('detail-name').textContent = m.title ?? m.name; $('detail-description').textContent = m.description;
+    showGuide($('machine-summary'));
     $('detail-keywords').hidden = true; $('detail-keywords').replaceChildren();
     part('detail-cpu-high').hidden = true; $('community-notice').hidden = true;
     part('detail-bundle').hidden = false; part('detail-bundle').textContent = Bundles.bundleTag(bundle);
@@ -1627,6 +1643,7 @@ export async function createBuilder({core = Core, wizardApi = Wizard, retained =
     if (!extension) return;
     $('extension-name').textContent = extension.name;
     $('extension-tag').hidden = settledExtensions.has(extension.id);
+    showGuide($('extension-details'), extension.how_to);
     $('extension-description').textContent = extension.description;
     $('extension-note').textContent = extension.note ?? '';
     $('extension-note').hidden = !extension.note;

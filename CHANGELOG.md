@@ -2,11 +2,17 @@
 
 ## Unreleased
 
-- Interface 1.11 adds an optional controller and display for the shared Four LFOs
+- Interface 1.14 adds an optional controller and display for the shared Four LFOs
   page. The editor recognizes Shift + M4 even when one scan reports M4 first.
   Choose one bank owner. Existing Four LFOs files retain their controls and dots.
 - Synth presets preserve an assigned Tremolo when it is off and all its controls
   are zero. Older readers can still load the same preset.
+
+- [Note player pages](docs/machines/player.md#frame-clock-and-focus) can track focus and update while playback is stopped.
+
+- [Master effects](docs/extensions/master-filter.md#shift-row) can follow the audio clock and save up to four Shift choices per project.
+
+- Machines and extensions can include a short How to use guide in the builder and their .xymod files.
 
 - SDK 2.1 synths can request the [original note key](docs/machines/synth.md#original-note-key) on each start.
 

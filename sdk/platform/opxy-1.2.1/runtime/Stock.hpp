@@ -194,6 +194,19 @@ inline bool other_key_held(u32 key, bool allowNotes = false) {
     }
     return false;
 }
+
+// Tracks 0..7 show the instrument track controller (GUI screen 0); its page
+// word is 0 on the engine page and 1..3 on the other three pages.
+/// Its vtable.
+OPXY_STOCK_AT(kInstrumentController, 8400dff8);
+/// Stock address for instrument page in this firmware profile.
+OPXY_STOCK_AT(kInstrumentPage, 080238bc);
+/// @brief Read the current GUI controller, including during screen changes.
+/// @return The foreground controller's vtable, or zero while the stack is empty.
+inline u32 top_controller_vtable() {
+    const auto* top = stock<const u32*()>(OPXY_STOCK(8c0944b0))();
+    return top ? *top : 0;
+}
 // Stock's held-key list survives encoder turns; its separate pending-click
 // flag does not. A turn while held suppresses the release's click action.
 /// @brief Stock's held-key list survives encoder turns; its separate pending-click flag does not.

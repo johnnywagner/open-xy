@@ -16,7 +16,7 @@ DOMAINS = {
         'benchmark_effect.cpp.in', 'BenchmarkMix.hpp', 'benchmark_sample.cpp.in',
     ),
     'display': (
-        'ExtendedDrawing.hpp', 'ExtendedRetained.hpp', 'GlyphAtlas.hpp', 'PathGeometry.hpp',
+        'ExtendedDrawing.hpp', 'ExtendedRetained.hpp', 'GlyphAtlas.hpp', 'InstrumentOffer.hpp', 'PathGeometry.hpp',
         'RetainedDrawing.hpp', 'RgbaPalette.hpp', 'Screen.hpp', 'screen.svg', 'ScreenDrawing.hpp',
         'ScreenHeader.hpp', 'screen_hooks.s', 'ShapeFill.cpp', 'ShapeFill.hpp', 'shape_fill_hooks.s', 'screen_order.cpp.in', 'ScreenOrder.hpp', 'ScreenPlayer.hpp',
         'ScreenPlayerDrawing.hpp',
@@ -57,7 +57,7 @@ DOMAINS = {
         'PlayerButtons.cpp', 'PlayerControls.hpp', 'player_drawing.cpp.in',
         'PlayerHandoffs.hpp', 'player_hooks.s',
         'PlayerLifetimes.hpp', 'player_object.cpp.in', 'player_page.cpp.in',
-        'PlayerMachines.cpp', 'PlayerPlans.hpp', 'player_source_hooks.s', 'Players.cpp', 'Players.hpp',
+        'PlayerMachines.cpp', 'PlayerPlans.hpp', 'PlayerUiClock.hpp', 'player_source_hooks.s', 'Players.cpp', 'Players.hpp',
         'TonePitch.cpp', 'TonePitch.hpp', 'tone_pitch_hooks.s', 'ToneVoices.cpp', 'tone_voices_hooks.s',
         'TrackInstrument.cpp', 'track_instrument_hooks.s',
     ),

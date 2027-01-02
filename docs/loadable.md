@@ -731,12 +731,12 @@ The base chooses [fast memory](cpu-capabilities.md#l2_data) automatically. A sec
 (29). Only firmware without the startup loader can have the capability built in.
 
 A [custom M4 editor](extensions.md#alternate-m4-editor) also declares
-`lfoPage` in `uses`, requiring interface 1.11. The 60-byte interface 1.7
+`lfoPage` in `uses`, requiring interface 1.14. The 60-byte interface 1.7
 record gains an optional pointer to the editor and a reserved zero word.
 The loader checks that the page and its three callbacks belong to the part.
-Rebuild both the base and any experimental 1.9 editor, including builds
-with three callbacks. Interface 1.9 now denotes the project tempo export
-and still reads only 60 bytes. Ordinary Four LFOs files still require only 1.7.
+Rebuild the base and editor together if you used the experimental 1.9 or
+1.11 builds. Released interfaces through 1.13 read at most 60 bytes.
+The original Four LFOs declaration without extension code still needs only 1.7.
 
 While it is off, the GUI processor keeps a project's `open-xy.lfo-copies` section as it was read, and a save writes it back.
 
@@ -979,3 +979,20 @@ One such hang came from clearing the branch predictor after code is written
 the predictor off was the last instruction of its cache line, and the audio processor stopped there at every start. Why
 isn't known. The sequence is now aligned to stay in one line, and `test_the_predictor_is_off_within_one_cache_line`
 checks it. An emulator didn't show the hang, so start a loader build on a device several times before sharing it.
+
+## How to use
+
+Add an optional `HOWTO.txt` next to `machine.json` or `extension.json`. Tell the player where to start,
+what to press or turn, what to listen for and how to stop or undo a change. Mention any essential routing
+or limits. Keep the existing description as a summary. For example, a send effect might say
+
+```text
+Select this effect on a send and raise the track send.
+Play short notes. Turn Time for the spacing of the echoes.
+Lower Feedback to let the repeats fade.
+```
+
+Use plain printable ASCII and line breaks. The file may contain up to 512 bytes. The SDK joins words with
+single spaces and requires 1 to 240 characters after joining. The builder shows **How to use** in the details
+for linked and packaged modules. The same text travels inside the package so a manager can display it offline.
+Older modules keep their description. Rebuild a module to include a new guide.

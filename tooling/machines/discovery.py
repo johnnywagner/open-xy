@@ -15,6 +15,7 @@ from ..definitions import (
     extended_display, paged, shift_parameters, stock_name, synth_shift, validate_definition
 )
 from ..formats import require
+from ..how_to import read_how_to
 from ..pipeline import config
 from .model import FIELDS, ICON, Machine, SAMPLE_BASES, _WARNED_RELEASE, implementation_kind
 from .versions import IDLE_SDK, MACHINE_TITLE_SDK, PLAYER_DRAWING_SDK, require_sdk, sdk_version
@@ -197,6 +198,8 @@ def machine_at(root, identity=None):
     if kind == 'player' and 'globalState' in definition['resources']:
         require_sdk(version, PLAYER_LOOP_SDK, "A note player's device-wide state (globalState)")
     # A player that keeps running after a reset (SDK 1.44): the declaration itself, even as 0.
+    if kind == 'player' and 'playerUiClock' in definition['resources']:
+        require_sdk(version, (2, 1), "A player's UI clock (playerUiClock)")
     if kind == 'player' and 'heldRootUpdates' in definition['resources']:
         require_sdk(version, (2, 0), "A player's heldRootUpdates")
     if kind == 'player' and 'runAfterReset' in definition['resources']:
@@ -281,6 +284,8 @@ def machine_at(root, identity=None):
         require_sdk(version, (1, 7), 'An effect\'s shift row ("shift")')
     if synth_shift(definition):
         require_sdk(version, (1, 13), 'A synth\'s Shift row ("shift")')
+    if definition['resources'].get('display', {}).get('largeTexts'):
+        require_sdk(version, (2, 1), 'Large note player text budget (largeTexts)')
     if kind == 'synth' and definition['resources']['display']['texts'] > SDK_1_2_TEXTS:
         require_sdk(version, (1, 3), 'More than %d display text slots' % SDK_1_2_TEXTS)
     if 'display' in definition['resources'] and definition['resources']['display']['texts'] > SDK_1_6_TEXTS:
@@ -430,7 +435,7 @@ def machine_at(root, identity=None):
                    identity=requested, preset_defaults=defaults,
                    root=root, icon=icon, dry_parameter=dry_parameter, dry_level=dry_level, presets=presets, samples=samples,
                    grayscale=grayscale, grayscale_include=grayscale_include, native=native, sdk=version,
-                   title=title, experimental=experimental, manifest_kind=declared)
+                   title=title, experimental=experimental, manifest_kind=declared, how_to=read_how_to(root))
     if 'modules' in value:
         from .. import machine_modules
         from ..native import own_unit_defines

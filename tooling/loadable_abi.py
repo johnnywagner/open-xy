@@ -46,7 +46,7 @@ MACHINE_RECORDS = {
 }
 # What an extension's part holds: its ExtensionRecord, its subscriptions and what each callback is given.
 EXTENSION_RECORDS = {
-    'sdk/platform/common/extension/ExtensionRecord.hpp': ('LiveInput', 'Parameter', 'Display', 'Registration', 'ExtensionRecord'),
+    'sdk/platform/common/extension/ExtensionRecord.hpp': ('LiveInput', 'Parameter', 'Display', 'Shift', 'Registration', 'ExtensionRecord'),
     PLATFORM + 'drum/DrumlinePage.hpp': ('DrumlinePageParameter', 'DrumlinePage'),
     PUBLIC + 'extension/DrumlinePage.hpp': ('Choices', 'Voice', 'Processor'),
     PUBLIC + 'extension/MasterProcessor.hpp': ('Processor',),
@@ -93,6 +93,8 @@ BASE_FILLED = {
     'track_control/TrackControl.hpp Input': 'track/TrackControl.cpp input, filled before each call',
     'track_control/TrackControl.hpp Overlay': 'track/TrackControl.cpp overlay, whose outputs it clears before each call',
     PUBLIC + 'extension/Extension.hpp Context': 'common/extension/ExtensionRuntime.cpp current',
+    PUBLIC + 'extension/Extension.hpp Control': 'common/extension/ExtensionRuntime.cpp queued_control',
+    PUBLIC + 'extension/Extension.hpp Actions': 'common/extension/ExtensionRuntime.cpp queued_control',
 }
 ENTRY_TABLES = ('ENTRIES', 'GUI_ENTRIES', 'CONTROL_ENTRIES')
 # The enumerations that may get enumerators at their end. A mod writes these and the base reads them, so an older mod
@@ -336,7 +338,7 @@ def snapshot():
 
 def longer(old, new):
     """Whether `new` is `old` with more at its end, word by word: for an enumeration, more enumerators before its end."""
-    if old.endswith('}') and new.endswith('}'):  # an enumeration's body
+    if old.endswith('}') and new.endswith('}') and ';' not in old:  # an enumeration's body
         old, new = old[:-1].rstrip().rstrip(','), new[:-1].rstrip().rstrip(',')
         return new != old and new.split()[:len(old.split())] == old.split() and new.split()[len(old.split())] == ','
     return new != old and new.split()[:len(old.split())] == old.split()

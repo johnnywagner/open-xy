@@ -50,6 +50,7 @@ enum class Key : unsigned short {
     Record = 50,         ///< Record button.
     Minus = 53,          ///< Minus button.
     Plus = 54,           ///< Plus button.
+    Shift = 55,          ///< Shift press or release.
     None = 256,          ///< SDK sentinel for no modifier.
 };
 

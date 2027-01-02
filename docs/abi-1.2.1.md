@@ -509,6 +509,14 @@ they are separate sites. The Stop hook observes a stop/restart pair within one c
 span also replaces the following queue-address load; its wrapper returns that
 address in R0. This
 permits an absolute call without changing the stock stack or adding assembly.
+
+The button scanner at `8d5b2d90` walks changed bits in increasing key order.
+If M4 (9) and Shift (55) go down in one report, M4 enters the queue first.
+Stock sets Shift at `8c0b5b66` and clears it at `8c0b5bea` during dispatch.
+The queue at `08023c78` has 256 records of four words each (key, level,
+microsecond time low and high). The producer at `8c0b5eb4` writes the record
+before advancing the write index at +0x1004. The drain at `8c0b60ec` passes
+the record at the read index (+0x1000) to the hook before advancing it.
 Immediate input is restricted by stock to keyboard keys 26–49; Record (50)
 uses the queue. The live-note wrappers also cancel interrupted tap gestures.
 The onset wrapper establishes a scoped live-input identity; only stock-accepted
@@ -1349,8 +1357,15 @@ and turns on encoder 1 (key 10, turn index 0 or 4) to control power on
 the displayed assignment. Other editor encoder gestures stay with stock.
 Held keyboard notes (26–49) do not block M4 on this path. The ordinary
 router still checks the entire held-key list for competing controls.
-The page samples Shift once before checking the top controller and uses
-that sample for the gesture. The menu labels follow the live Shift state.
+The page samples Shift once before checking the top controller. When Shift
+is up, it also recognizes an immediately adjacent Shift press up to 5 ms
+after M4 by the two event times. This tolerance covers reversed scan order.
+If both presses are queued, the page can take M4 before stock sees it.
+If the first press already opened M4 from another tab, only the next queue
+slot can finish the gesture, on the same track and project with an active
+M4 owner. Stock keeps both Shift edges. An ordinary M4 proceeds immediately
+and its release follows the original route. No queue records are changed.
+The menu labels follow the live Shift state.
 The controller takes both edges of accepted presses, including repeats,
 and passes other events to the ordinary router. The instrument setter
 `8c0b19c4(3)` and Aux setter `8c08f74c(controller, 3)` open the tab after

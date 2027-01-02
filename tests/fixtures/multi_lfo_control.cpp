@@ -11,6 +11,7 @@ u32 active_page(void*) { return aux_page; }
 char popup;
 u32 loading, cleared, screen, project = 1, generation, ownsM4;
 u32 entrySlot, otherHeld;
+multi_lfo::page::KeyQueue queue;
 bool releaseDuringDispatch, interruptDraw, refuseTab, firstMenu;
 void openInstrument(u32 tab);
 void openAux(const u32*, u32 tab) { openInstrument(tab); }
@@ -65,6 +66,7 @@ void notify(const char* message, u32, u32, u32) { popup = message[4]; }
 
 Address opxy::platform::host_stock_address(Address id) {
     switch (id) {
+    case 0x08023c78: return reinterpret_cast<Address>(&queue);
     case kScreen: return reinterpret_cast<Address>(&screen);
     case 0x840a0524: return reinterpret_cast<Address>(&project);
     case 0x840a0538: return reinterpret_cast<Address>(&generation);
@@ -417,6 +419,65 @@ int main() {
         CHECK(ml::pageKey(down, true) && ml::pageKey(up, true));
         CHECK(!ml::page::published && ml::page::menuTrack == ml::tracks);
         refuseTab = false;
+
+        // From M1, the scanner can publish M4 just before Shift. Cross both
+        // the end of the ring and the low time word in this pair.
+        shift = 0;
+        queue.read = 255;
+        queue.write = 1;
+        auto* m4 = queue.keys[255];
+        auto* modifier = queue.keys[0];
+        m4[0] = 9;
+        m4[1] = 127;
+        m4[2] = 0xfffffff0;
+        modifier[0] = 55;
+        modifier[1] = 127;
+        modifier[2] = 4;
+        modifier[3] = 1;
+        const u32 once = calls;
+        CHECK(ml::pageKey(m4, true) && page == 3 && last.menu && lastInput.shift);
+        CHECK(ml::pageKey(m4, true));
+        queue.read = 0;
+        CHECK(!ml::pageKey(modifier, true) && calls == once + 1);
+        CHECK(ml::pageKey(up, true) && !ml::pageKey(up, true));
+        ml::pageTick();
+        CHECK(last.menu && !last.shift);
+
+        // Without an already queued Shift, let M4 reach stock immediately.
+        // A following Shift can finish that entry but must still reach stock.
+        enum Trial {
+            SameChord, LateQueued, LateSplit, Released, NewProject, NewTrack, Modal,
+            LeftTab, ShiftUp, Disabled, AlreadyOnM4, OtherKey, SkippedSlot, OldStamp, End
+        };
+        for (u32 run = SameChord; run < End; ++run) {
+            page = run == AlreadyOnM4 ? 3 : 0;
+            ml::pageTick();
+            queue.read = 255;
+            queue.write = run == LateQueued ? 1 : 0;
+            modifier[2] = run == LateQueued || run == LateSplit ? 4985 : 4984; // 5001 or 5000 us
+            modifier[3] = run == OldStamp ? 0 : 1;
+            request = {A::Stock};
+            CHECK(!ml::pageKey(m4, true) && !lastInput.shift);
+            const u32 priorCalls = calls;
+            page = 3;
+            if (run == Released) CHECK(!ml::pageKey(up, true));
+            if (run == OtherKey) CHECK(!ml::pageKey(click, true));
+            if (run == NewProject) ++generation;
+            if (run == NewTrack) selected = t + 1;
+            if (run == Modal) screen = 5;
+            if (run == LeftTab) page = 1;
+            if (run == ShiftUp) modifier[1] = 0;
+            queue.read = run == SkippedSlot ? 1 : 0;
+            queue.write = queue.read + 1;
+            request = {A::Menu};
+            CHECK(!ml::pageKey(modifier, run != Disabled));
+            CHECK(calls == priorCalls + (run == SameChord));
+            if (run == SameChord) CHECK(last.menu && lastInput.shift && !last.shift);
+            CHECK(!ml::pageKey(up, true));
+            selected = t;
+            screen = t >= 8;
+            modifier[1] = 127;
+        }
     }
     // Only keyboard notes may accompany an unshifted M4.
     shift = 0;

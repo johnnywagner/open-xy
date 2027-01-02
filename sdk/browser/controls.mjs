@@ -53,6 +53,7 @@ export const HARDWARE = freeze({
     "Record": 50,
     "Minus": 53,
     "Plus": 54,
+    "Shift": 55,
     "None": 256
   },
   "encoders": {

@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Interface 1.11 adds an optional controller and display for the shared Four LFOs
-  page. Choose one bank owner. Existing Four LFOs files retain their controls and dots.
+  page. The editor recognizes Shift + M4 even when one scan reports M4 first.
+  Choose one bank owner. Existing Four LFOs files retain their controls and dots.
 - Synth presets preserve an assigned Tremolo when it is off and all its controls
   are zero. Older readers can still load the same preset.
 

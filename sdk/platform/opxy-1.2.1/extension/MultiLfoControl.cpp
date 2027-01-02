@@ -1,6 +1,7 @@
 /// @file
 /// Four LFOs on the instrument and Aux controllers' M4 page.
 #include "MultiLfoInternal.hpp"
+#include "MultiLfoKeys.hpp"
 #include "Stock.hpp"
 #include "../runtime/Barrier.hpp"
 
@@ -60,6 +61,9 @@ bool fourth(u32 t)
 {
     return word(t < instruments ? 0x080238bc : 0x0801eae4) == 3;
 }
+
+/// Only the GUI key hook can complete an M4 press across queue drains.
+M4Press entry{};
 
 /// @param t Selected track.
 /// @return Top instrument or shared Aux controller, or null outside normal editing.
@@ -363,10 +367,18 @@ void pageTick()
 /// @return True if this editor owns the event.
 bool pageKey(const u32* event, bool allow)
 {
+    const u32 previous = page::entry.complete(event);
     if (!event || !sdk_extension_parts.lfoPage || !enabled()) {
         return false;
     }
     const u32 key = event[0];
+    if (previous < tracks && allow && previous == byte(kSelectedTrack) &&
+        page::fourth(previous) && page::menuTrack != previous) {
+        if (const u32* top = page::owner(previous)) {
+            page::handle(previous, top, {lfos, 0, true});
+        }
+        return false; // Stock keeps Shift and the original M4 route keeps its release.
+    }
     constexpr u32 kM4 = u32(hardware::Key::M4);
     if (key < kM4 || key > u32(hardware::Key::ClickWhite)) {
         return false;
@@ -383,7 +395,7 @@ bool pageKey(const u32* event, bool allow)
     }
     // Use one sample for both admission and the edit. A quick release may
     // change the displayed power labels, but must not turn Shift + M4 into M4.
-    const bool shift = shift_held();
+    bool shift = shift_held();
     if (key == kM4 && !shift && other_key_held(key, true)) {
         return false;
     }
@@ -391,6 +403,9 @@ bool pageKey(const u32* event, bool allow)
     const u32* top = page::owner(t);
     if (!top) {
         return false;
+    }
+    if (key == kM4 && !shift) {
+        shift = page::entry.shiftFollows(event, page::fourth(t) ? tracks : t);
     }
     const u32 pos = key == kM4 ? lfos : key - u32(hardware::Key::ClickDarkGray);
     if (key != kM4 && !page::acceptsEncoder(t, pos, shift)) {

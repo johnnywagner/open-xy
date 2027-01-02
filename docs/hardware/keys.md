@@ -17,4 +17,5 @@
 | Record | 50 | verified | Record button. | [evidence](../../docs/abi-1.2.1.md#extension-events) |
 | Minus | 53 | verified | Minus button. | [evidence](../../docs/abi-1.2.1.md#extension-events) |
 | Plus | 54 | verified | Plus button. | [evidence](../../docs/abi-1.2.1.md#extension-events) |
+| Shift | 55 | verified | Shift press or release. | [evidence](../../docs/abi-1.2.1.md#extension-events) |
 | None | 256 | observed | SDK sentinel for no modifier. | [evidence](../../docs/abi-1.2.1.md#extension-events) |

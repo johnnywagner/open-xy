@@ -296,14 +296,14 @@ int main() {
     input_enabled=0; key(10,true); CHECK(!seen.control.accepted); input_enabled=1;
     CHECK(!writes && !undos && !popups);
 
-    // Playing notes must not turn an editor's M4 press into stock bypass.
-    // The ordinary router still sees every held key, including the keyboard.
+    // The page receives the input gate and samples Shift itself. The
+    // ordinary router still sees every held key, including the keyboard.
     const extensions::LfoPage page{};
     sdk_extension_parts.lfoPage = &page;
     const u32 m4 = u32(hardware::Key::M4);
     for (other_held = 1; other_held < 56; ++other_held) {
         key(m4, true);
-        CHECK(multi_lfo::offered == (other_held == m4 || (other_held >= 26 && other_held <= 49)));
+        CHECK(multi_lfo::offered);
         CHECK(seen.control.unmodified == (other_held == m4));
         key(m4, false);
     }

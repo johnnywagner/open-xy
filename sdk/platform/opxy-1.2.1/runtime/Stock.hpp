@@ -183,6 +183,17 @@ inline u32 selected_track() { return stock<u32()>(OPXY_STOCK(8d4d6f14))(); }
 /// @brief Check the shift held condition for stock.
 /// @return True when `stock<u32()>(0x8d51f184)() != 0`.
 inline bool shift_held() { return stock<u32()>(OPXY_STOCK(8d51f184))() != 0; }
+/// Check the held-key list before stock inserts a queued press. Shift is sampled separately.
+/// @param key Key being dispatched.
+/// @param allowNotes Ignore the immediate keyboard keys for the shared M4 editor.
+/// @return True if another key competes with this press.
+inline bool other_key_held(u32 key, bool allowNotes = false) {
+    for (u32 other = 0; other < 56; ++other) {
+        if (allowNotes && other >= 26 && other <= 49) continue;
+        if (other != key && stock<u32(u32)>(OPXY_STOCK(8d5b7d7c))(other)) return true;
+    }
+    return false;
+}
 // Stock's held-key list survives encoder turns; its separate pending-click
 // flag does not. A turn while held suppresses the release's click action.
 /// @brief Stock's held-key list survives encoder turns; its separate pending-click flag does not.

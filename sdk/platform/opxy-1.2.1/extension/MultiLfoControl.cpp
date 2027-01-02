@@ -2,6 +2,7 @@
 /// Four LFOs on the instrument and Aux controllers' M4 page.
 #include "MultiLfoInternal.hpp"
 #include "Stock.hpp"
+#include "../runtime/Barrier.hpp"
 
 using namespace opxy;
 using namespace opxy::platform;
@@ -238,6 +239,7 @@ bool handle(u32 t, const u32* top, const LfoInput& input)
         }
         return bank.menu;
     }
+    const bool entering = edit.action == LfoAction::Menu && !bank.visible;
     if (edit.action == LfoAction::Menu || edit.action == LfoAction::Show) {
         if (edit.action == LfoAction::Show) {
             if (edit.slot >= lfos || !(bank.assigned & (1u << edit.slot)) || !show(t, edit.slot)) {
@@ -251,10 +253,24 @@ bool handle(u32 t, const u32* top, const LfoInput& input)
                 edit.slot != bank.selected) {
                 show(t, edit.slot);
             }
+            if (entering) {
+                // The display can interrupt the tab setter as soon as M4 is visible.
+                // Publish the selected bank first. The draw hook still checks the actual tab.
+                bank.selected = visible[t];
+                bank.menu = bank.visible = true;
+                bank.shift = shift_held();
+                publish(bank, &input);
+                barrier();
+            }
             if (bank.aux) {
                 stock<void(const u32*, u32)>(OPXY_STOCK(8c08f74c))(top, 3);
             } else {
                 stock<void(u32)>(OPXY_STOCK(8c0b19c4))(3);
+            }
+            if (entering && !fourth(t)) {
+                menuTrack = tracks;
+                publish({});
+                return true;
             }
         }
         generation = word(OPXY_STOCK(840a0538));
@@ -268,7 +284,8 @@ bool handle(u32 t, const u32* top, const LfoInput& input)
     }
     if (fourth(t)) {
         readStock(t, front);
-        publish(snapshot(t, front), &input);
+        // Stock may initialize the front during entry. Refresh without a second gesture.
+        publish(snapshot(t, front), entering ? nullptr : &input);
     }
     return true;
 }
@@ -342,7 +359,7 @@ void pageTick()
 }
 
 /// @param event Stock queued key and press level.
-/// @param allow Whether stock would accept the gesture.
+/// @param allow Whether queued input is enabled.
 /// @return True if this editor owns the event.
 bool pageKey(const u32* event, bool allow)
 {
@@ -364,13 +381,18 @@ bool pageKey(const u32* event, bool allow)
     if (!event[1] || !allow) {
         return false;
     }
+    // Use one sample for both admission and the edit. A quick release may
+    // change the displayed power labels, but must not turn Shift + M4 into M4.
+    const bool shift = shift_held();
+    if (key == kM4 && !shift && other_key_held(key, true)) {
+        return false;
+    }
     const u32 t = byte(kSelectedTrack);
     const u32* top = page::owner(t);
     if (!top) {
         return false;
     }
     const u32 pos = key == kM4 ? lfos : key - u32(hardware::Key::ClickDarkGray);
-    const bool shift = shift_held();
     if (key != kM4 && !page::acceptsEncoder(t, pos, shift)) {
         return false;
     }

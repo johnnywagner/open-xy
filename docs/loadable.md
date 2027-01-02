@@ -734,8 +734,9 @@ A [custom M4 editor](extensions.md#alternate-m4-editor) also declares
 `lfoPage` in `uses`, requiring interface 1.11. The 60-byte interface 1.7
 record gains an optional pointer to the editor and a reserved zero word.
 The loader checks that the page and its three callbacks belong to the part.
-Rebuild experimental editors that used two inline callbacks with the matching
-SDK. Ordinary Four LFOs files still require only 1.7.
+Rebuild both the base and any experimental 1.9 editor, including builds
+with three callbacks. Interface 1.9 now denotes the project tempo export
+and still reads only 60 bytes. Ordinary Four LFOs files still require only 1.7.
 
 While it is off, the GUI processor keeps a project's `open-xy.lfo-copies` section as it was read, and a save writes it back.
 

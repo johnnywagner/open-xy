@@ -1,6 +1,7 @@
 // Exercise the actual instrument turn handler with mapped 1.2.1 calls.
 #include <MultiLfoControl.cpp>
 #include "multi_lfo_switch.hpp"
+#include <cstdio>
 
 namespace {
 u32 page = 3, top = 0x8400dff8, shift = 1, passed, forwarded, copy_messages;
@@ -9,8 +10,9 @@ u32 current[16], aux_page = 0x1f;
 u32 active_page(void*) { return aux_page; }
 char popup;
 u32 loading, cleared, screen, project = 1, generation, ownsM4;
-u32 entrySlot;
-void openInstrument(u32 tab) { entrySlot = multi_lfo::visible[selected]; page = tab; }
+u32 entrySlot, otherHeld;
+bool releaseDuringDispatch, interruptDraw, refuseTab, firstMenu;
+void openInstrument(u32 tab);
 void openAux(const u32*, u32 tab) { openInstrument(tab); }
 extensions::LfoBank last;
 u32 calls;
@@ -24,12 +26,13 @@ extensions::LfoEdit control(const extensions::LfoBank& bank, const extensions::L
     ++calls;
     return request;
 }
-u32 frames, draws, lastWord, lastTrack, stamp;
+u32 frames, gestures, draws, lastWord, lastTrack, stamp;
 bool gesture;
 u32 frame(const extensions::LfoBank& bank, const extensions::LfoInput* input, u32 (*micros)()) {
     ++frames;
     last = bank;
     gesture = input;
+    if (input) ++gestures;
     stamp = micros();
     return 0xfabc1234u;
 }
@@ -43,7 +46,20 @@ u32 randomProject(u32 a, u32 b, u32 c) { return a+b+c+1; }
 u32 shifted() { return shift; }
 u32 now;
 void clockMicros(u32* value) { value[0] = now; value[1] = 0; }
-const u32* controller_top() { return &top; }
+const u32* controller_top() {
+    if (releaseDuringDispatch) shift = 0;
+    return &top;
+}
+u32 heldKey(u32 key) { return otherHeld && key == otherHeld; }
+void openInstrument(u32 tab) {
+    entrySlot = multi_lfo::visible[selected];
+    if (refuseTab) return;
+    page = tab;
+    if (interruptDraw) {
+        multi_lfo::drawPage(selected, {});
+        firstMenu = last.menu && last.visible && last.selected == entrySlot && gesture;
+    }
+}
 void notify(const char* message, u32, u32, u32) { popup = message[4]; }
 }
 
@@ -63,6 +79,7 @@ Address opxy::platform::host_stock_address(Address id) {
     case 0x080238bc: return reinterpret_cast<Address>(&page);
     case 0x8c0944b0: return reinterpret_cast<Address>(&controller_top);
     case 0x8d51f184: return reinterpret_cast<Address>(&shifted);
+    case 0x8d5b7d7c: return reinterpret_cast<Address>(&heldKey);
     case 0x8d5be3a0: return reinterpret_cast<Address>(&clockMicros);
     case 0x8d549168: return reinterpret_cast<Address>(&notify);
     default: return 0;
@@ -102,7 +119,7 @@ bool multi_lfo::show(u32 track, u32 lfo) {
     return true;
 }
 
-#define CHECK(condition) do { if (!(condition)) return __LINE__; } while (false)
+#define CHECK(condition) do { if (!(condition)) { std::fprintf(stderr, "line %d: %s\n", __LINE__, #condition); return 1; } } while (false)
 int main() {
     i32 event[] = {0, 1};
     // Off, a turn is stock's.
@@ -180,7 +197,7 @@ int main() {
     CHECK(ml::pageKey(down, true) && calls == 1);
     CHECK(ml::pageKey(up, false) && !ml::pageKey(up, true));
     CHECK(ml::drawPage(0, {}) && last.menu && last.assigned == 1 && last.enabled == 1);
-    CHECK(last.shift && gesture && last.visible && last.track == 0 && !last.pattern);
+    CHECK(last.shift && gestures == 1 && last.visible && last.track == 0 && !last.pattern);
     CHECK(draws == 1 && !lastTrack && lastWord == 0xabc1234);
     CHECK(ml::drawPage(1, {}) && draws == 1);
     now = 77;
@@ -379,6 +396,35 @@ int main() {
         entrySlot = 99;
         CHECK(ml::pageKey(down, true) && ml::pageKey(up, true));
         CHECK(ml::drawPage(t, {}) && last.menu && last.selected == 3 && entrySlot == 99);
+
+        // The display may run as soon as the setter exposes M4. Shift can
+        // already be up by the time the top controller has been checked.
+        page = 1;
+        ml::pageTick();
+        interruptDraw = releaseDuringDispatch = true;
+        firstMenu = false;
+        shift = 1;
+        const u32 prior = draws;
+        CHECK(ml::pageKey(down, true) && ml::pageKey(up, false));
+        CHECK(lastInput.shift && !shift);
+        CHECK(firstMenu && draws == prior + 1 && lastTrack == t && lastWord == 0xabc1234);
+        CHECK(last.menu && !last.shift && last.selected == entrySlot);
+        interruptDraw = releaseDuringDispatch = false;
+        page = 0;
+        ml::pageTick();
+        refuseTab = true;
+        shift = 1;
+        CHECK(ml::pageKey(down, true) && ml::pageKey(up, true));
+        CHECK(!ml::page::published && ml::page::menuTrack == ml::tracks);
+        refuseTab = false;
+    }
+    // Only keyboard notes may accompany an unshifted M4.
+    shift = 0;
+    request = {A::Stay};
+    for (otherHeld = 1; otherHeld < 56; ++otherHeld) {
+        const bool allowed = otherHeld == down[0] || (otherHeld >= 26 && otherHeld <= 49);
+        CHECK(ml::pageKey(down, true) == allowed);
+        CHECK(ml::pageKey(up, true) == allowed);
     }
     return 0;
 }

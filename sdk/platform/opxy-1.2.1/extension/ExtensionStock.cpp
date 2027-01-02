@@ -74,15 +74,9 @@ using PatternNote = notes::Note;
 
 /// @brief Check for other held keys before stock inserts the current press.
 /// @param key Key associated with the event.
-/// @param allowNotes Ignore the 24 immediate keyboard keys only for the M4 editor.
 /// @return False for Shift or a competing control.
-bool unmodified(u32 key, bool allowNotes = false) {
-    if (shift_held()) return false;
-    for (u32 other = 0; other < 56; ++other) {
-        if (allowNotes && other >= 26 && other <= 49) continue;
-        if (other != key && stock<u32(u32)>(OPXY_STOCK(8d5b7d7c))(other)) return false;
-    }
-    return true;
+bool unmodified(u32 key) {
+    return !shift_held() && !other_key_held(key);
 }
 }
 
@@ -365,8 +359,7 @@ void sdk_extensions_key(const u32* event) {
     // what it takes never reaches stock (nor the extensions' router).
     if (sdk_control_record_key(event) || sdk_control_track_key(event)) return;
 #ifdef OPXY_MULTI_LFO
-    if (sdk_extension_parts.lfoPage && multi_lfo::pageKey(event, byte(kInputEnabled) &&
-        (event[0] != u32(hardware::Key::M4) || shift_held() || unmodified(event[0], true)))) return;
+    if (sdk_extension_parts.lfoPage && multi_lfo::pageKey(event, byte(kInputEnabled) != 0)) return;
 #endif
     const ControlRouter::Host host = {extensions_modifier, extensions_chord, forward_control, claimed_control};
     control_router.route(event, byte(kInputEnabled) != 0, unmodified(event[0]), normal_controls(), host);

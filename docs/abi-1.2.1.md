@@ -1349,10 +1349,15 @@ and turns on encoder 1 (key 10, turn index 0 or 4) to control power on
 the displayed assignment. Other editor encoder gestures stay with stock.
 Held keyboard notes (26–49) do not block M4 on this path. The ordinary
 router still checks the entire held-key list for competing controls.
+The page samples Shift once before checking the top controller and uses
+that sample for the gesture. The menu labels follow the live Shift state.
 The controller takes both edges of accepted presses, including repeats,
 and passes other events to the ordinary router. The instrument setter
 `8c0b19c4(3)` and Aux setter `8c08f74c(controller, 3)` open the tab after
-the top controller and Aux ownership checks. The existing page turn hooks
+the top controller and Aux ownership checks. On menu entry from another
+tab, the GUI publishes the menu before calling the setter so a display
+interrupt can draw the first M4 frame. It refreshes the front slot after
+the setter returns, or clears the frame if M4 did not open. The existing page turn hooks
 supply the menu's detents. The GUI stores the extension's 28-bit frame above
 the four-bit track ID in one aligned word. The display reads that word
 once, checks the track and clips all fills before conversion to reversed

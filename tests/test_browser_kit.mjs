@@ -1479,8 +1479,8 @@ test('saved selections retain empty choices and available entries after catalog 
 });
 
 test('LFO ownership survives the package index and conflicts before install', () => {
-  const pkg = id => ({id, name:id, kind:'extension', format:4, interface:'1.9', capabilities:['multi_lfo']});
-  const kit = {loader:{interface:'1.9', format:4}, extensions:[{id:'linked', capabilities:['multi_lfo']}],
+  const pkg = id => ({id, name:id, kind:'extension', format:4, interface:'1.11', capabilities:['multi_lfo']});
+  const kit = {loader:{interface:'1.11', format:4}, extensions:[{id:'linked', capabilities:['multi_lfo']}],
     packages:{packages:[pkg('first'), pkg('second')]}};
   const linked = {services:new Set(['loadable']), extensions:[]};
   assert.equal(sharedClaim(loadableExtensions(kit)), 'multi_lfo');
@@ -1957,7 +1957,7 @@ test('loader base links empty and built-in selections, installs nothing below co
   ];
   kit.loader = {
     interface: '1.0', abi: [1, 0], format: 4, device: 'op-xy', os: '1.2.1',
-    slots: 144, rowBytes: 172, companionBytes: 16, asset: 'xymod.svg',
+    slots: 272, rowBytes: 172, companionBytes: 16, asset: 'xymod.svg',
     genericPage: genericSvg, genericPageSha256: genericHash,
     capabilities: ['memory.voices', 'memory.shared'],
     exports: [

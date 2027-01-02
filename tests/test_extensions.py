@@ -55,7 +55,7 @@ class Extensions(unittest.TestCase):
                 extensions.extension_at(folder.declare(capabilities=['multi_lfo'], lfoPage=1))
             editor = extensions.extension_at(folder.declare(lfoPage=True))
             self.assertEqual(eligible.unseen_services(editor), ['multi_lfo', 'lfoPage'])
-            self.assertEqual(interface.lowest_minor({'uses': eligible.unseen_services(editor)}, []), 9)
+            self.assertEqual(interface.lowest_minor({'uses': eligible.unseen_services(editor)}, []), 11)
             plain = replace(editor, id='original', claims=(), actions=(), lfo_page=False)
             self.assertEqual(eligible.unseen_services(plain), ['multi_lfo'])
             with self.assertRaisesRegex(ValueError, 'Four LFOs has multiple owners'):

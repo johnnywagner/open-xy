@@ -75,10 +75,11 @@ u32 buildMachine(Slot& s, const unsigned char* d, u32 bytes, const Part& audio,
     }
     const unsigned char* row = descRecord(d, bytes, 1, kShiftBytes);
     s.machine =
-        loaded::build(atAddress(at), sdk_loaded_vtables, static_cast<u8>(&s - slots), shape,
+        loaded::build(atAddress(at), sdk_loaded_vtables, static_cast<u8>(s.number), shape,
                       reinterpret_cast<const loaded::Audio*>(atAddress(audio.entries[0])),
                       (get32(d + 8) & 1) != 0, row ? row + 1 : nullptr, row ? row + 9 : nullptr,
-                      reinterpret_cast<const u32*>(opxy::platform::kPitchIncrements.pointer()));
+                      reinterpret_cast<const u32*>(opxy::platform::kPitchIncrements.pointer()),
+                      (get32(d + 8) & 16) != 0);
     return 0;
 }
 // What stock keeps on the GUI processor's heap of a page's artwork once it has parsed it, from the
@@ -313,7 +314,7 @@ namespace op = opxy::platform; // the records and tables below
 /// The sizes a MachineRecord has had, oldest first.
 constexpr RecordSize kMachineSizes[] = {{0, sizeof(op::MachineRecord)}};
 /// The sizes an ExtensionRecord has had, oldest first.
-constexpr RecordSize kExtensionSizes[] = {{0, 56}, {7, 60}, {9, sizeof(op::ExtensionRecord)}};
+constexpr RecordSize kExtensionSizes[] = {{0, 56}, {7, 60}, {11, sizeof(op::ExtensionRecord)}};
 /// The sizes each table a MachineRecord points to has had.
 constexpr RecordSize kSynthControlsSizes[] = {{0, sizeof(op::SynthControls)}};
 /// The sizes this table a MachineRecord points to has had.
